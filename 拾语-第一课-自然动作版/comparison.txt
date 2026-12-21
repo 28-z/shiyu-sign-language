@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>拾语 · 第一课动作对照</title>
+<style>
+*{box-sizing:border-box}
+:root{--deep:#133e3c;--muted:#5b726e;--paper:#f7f6f0;--teal:#086b60;--pale:#e4eeea;--line:#d9e0db}
+body{margin:0;color:var(--deep);background:var(--paper);font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+main{max-width:min(1100px,calc(200svh - 540px));min-width:min(100%,790px);margin:0 auto;padding:18px 24px}
+header,nav,.tools,.bar,.mode,.words,.tip,.left,.marks{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.tools,.tip{justify-content:space-between}header{padding-bottom:13px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:650;font-size:21px;letter-spacing:1px}
+.logo svg{width:30px;height:30px}.logo small{margin-left:6px;font-size:14px;font-weight:450;letter-spacing:.4px;color:var(--muted)}
+button,select,a{touch-action:manipulation;border-radius:9px;font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:7px 12px;white-space:nowrap;text-decoration:none}
+button:hover,a:hover,select:hover{background:#e7ece6}
+:focus-visible{outline:3px solid #d78534;outline-offset:2px}
+nav{gap:2px}nav button{font-size:14px;color:var(--muted)}nav button[aria-pressed=true]{color:var(--teal);background:#dbece3;font-weight:600}
+.words{gap:6px;margin:12px 0;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}
+.words button{background:#fff;border:1px solid #dce2db;min-width:48px;padding:6px clamp(9px,1.1vw,16px)}.words button:hover{border-color:var(--teal)}
+.words button[aria-pressed=true],#play,#play:hover{background:var(--teal);color:white;border-color:var(--teal)}
+section{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0;position:relative;overflow:hidden;border-radius:16px;aspect-ratio:1;background:linear-gradient(#cbcecd,#a3b6bb);isolation:isolate}
+video,canvas{width:100%;height:100%;display:block;cursor:pointer}
+figcaption,.mode{position:absolute;top:12px;left:12px;display:flex;gap:2px;font-size:13px;line-height:1.2;background:#fffef4de;border-radius:8px;padding:3px}
+figcaption{padding:7px 11px;pointer-events:none}.mode button{border-radius:6px;padding:5px 10px}.mode [aria-pressed=true]{background:var(--deep);color:#fff}
+.tip{margin:10px 0 6px;min-height:40px}.left{gap:12px}.left strong{font-size:22px;letter-spacing:1px}.left span{font-size:16px}
+.marks{gap:4px;color:var(--muted);font-size:13px}.marks button{padding:4px 7px;font-variant-numeric:tabular-nums;background:#fff;border:1px solid var(--line);border-radius:6px}
+.marks button:hover,.marks button[aria-pressed=true]{background:var(--pale);color:var(--teal);border-color:#a1cac5}
+.bar{gap:12px;flex-wrap:nowrap;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}input{flex:1;min-width:0;margin:0;height:20px;accent-color:var(--teal);cursor:pointer}
+.tools{margin:9px 0 14px}.tools button,.tools select,.tools a{font-size:14px;padding:7px 11px;border:1px solid var(--line);background:#fff}.tools [aria-pressed=true]{background:var(--pale);color:var(--teal);border-color:#b0d2c7}.tools button:hover,.tools a:hover{border-color:var(--teal)}
+#play{min-width:82px}.tools>div{display:flex;gap:6px;flex-wrap:wrap}output{min-width:94px;text-align:right}
+footer{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+@media(max-width:820px){main{max-width:760px;min-width:0;padding:14px}header{gap:8px}.logo{font-size:18px}nav{flex-wrap:nowrap;overflow:auto;max-width:100%}nav button{padding:6px 9px;font-size:13px}.words{margin:9px 0}section{gap:8px}.marks{flex-wrap:wrap}.tip{gap:6px}.left span{font-size:14px}.left strong{font-size:19px}.tools{gap:7px}.tools button,.tools select,.tools a{font-size:13px;padding:7px 9px}}
+
+figure video{position:absolute;inset:0;object-fit:cover;transform-origin:0 0}
+#newlabel{background:#0f4d44e8;color:white}figcaption{font-weight:500;padding:6px 11px;font-size:13px}
+.options{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:1px 0 10px;flex-wrap:wrap}
+#hint{color:var(--muted);font-size:14px;margin:0}
+.scope{display:flex;background:#e4ebe5;border-radius:9px;padding:3px;gap:2px}
+.scope button{font-size:13px;padding:4px 10px;border-radius:7px}
+.scope [aria-pressed=true]{background:white;box-shadow:0 1px 4px #1f472315}
+#words{flex-wrap:wrap;gap:5px}#words button{padding:5px 11px;font-size:14px;min-width:44px}
+main{max-width:min(1160px,calc(200svh - 640px));padding-top:14px}
+header{padding-bottom:10px}
+@media(max-width:850px){main{max-width:800px;min-width:0}#words button{padding:5px 10px}.options{gap:7px}}
+@media(max-width:599px){main{padding:12px}header{display:block}nav{padding-top:8px}nav button{font-size:12px;padding:7px 6px}#words button{font-size:13px;min-width:38px;padding:4px 9px}.words{margin:8px 0}.scope button{padding:4px 9px}
+section{grid-template-columns:1fr;gap:6px;width:min(100%,40svh);margin:auto}
+figure{border-radius:12px}figcaption{font-size:11px;top:7px;left:7px;padding:4px 7px}
+.tip{gap:6px;margin:8px 0}.left{gap:6px}.left strong{font-size:18px}.left span{font-size:14px}
+#hint{font-size:13px}.marks{gap:3px;font-size:12px}
+footer span:first-child{display:none}.tools{gap:6px}.tools div{gap:4px}.tools a,.tools button,.tools select{padding:7px 9px;font-size:13px}
+}
+</style></head>
+<body><main>
+<header><div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#086b60"/><g fill="none" stroke="#fff" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17v-5m4 4V8m4 8V6.5m4 10V10M9 20c2 8 13 7 14-1l1-4c-4 0-3 5-8 5"/></g></svg>拾语<small>第一课 · 动作对照</small></div><nav id="groups" aria-label="课程主题"></nav></header>
+<div class="words" id="words" aria-label="选择词语"></div>
+
+<div class="options"><div class="scope" id="scope"><button aria-pressed="true">半身对照</button><button aria-pressed="false">手部对照</button><button aria-pressed="false">口型对照</button></div><p id="hint"></p></div>
+<section id="stage">
+<figure><video id="v" playsinline preload="auto" aria-label="新版演示"></video><figcaption id="newlabel">新版</figcaption></figure>
+<figure><video id="before" muted playsinline preload="auto" aria-label="原版演示"></video><figcaption>原版</figcaption></figure>
+</section>
+<div class="tip"><div class="left"><strong id="name"></strong><span id="tip"></span></div><div class="marks" id="marks"></div></div>
+<div class="bar"><input id="time" type="range" min="0" max="215" value="0" step="1" aria-label="逐帧查看"><output id="stamp"></output></div>
+<div class="tools"><div><button id="play">▶ 播放</button><button id="restart">从头播放</button><button id="back">上一帧</button><button id="next">下一帧</button></div>
+<div><select id="speed" aria-label="播放速度"><option value="1">原速</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option><option value="0.25">0.25 倍</option></select><button id="loop" aria-pressed="false">循环</button><button id="mute" aria-pressed="false">静音</button><a id="save" download>保存新版 ↓</a></div></div>
+<footer><span>空格播放或暂停　·　← → 逐帧查看　·　点击关键帧时间定位</span><span>左右方向以示范者为准　·　教学审核版</span></footer>
+</main>
+<script>
+'use strict'
+const groups=@@GROUPS@@,data=@@DATA@@
+
+const $=id=>document.getElementById(id),v=$('v'),prev=$('before'),both=[v,prev],slider=$('time')
+let word,item,part='full',chosen,ready=false,current=0,preview=true,generation=0
+function state(el,on){el.setAttribute('aria-pressed',String(on))}
+function btn(text,box,action){
+ const b=document.createElement('button')
+ b.textContent=text
+ b.onclick=()=>{action(b);b.blur()}
+ $(box).append(b)
+ return b
+}
+function group(g){
+ chosen=g
+ for(const b of $('groups').children)state(b,b.dataset.g===g)
+ $('words').replaceChildren()
+ const list=groups[g].filter(w=>data[w])
+ for(const w of list)btn(w,'words',b=>{select(w);b.scrollIntoView({block:'nearest',inline:'nearest'})})
+ $('words').scrollLeft=0
+ select(list[0])
+}
+
+function videoLoad(video,payload){
+ const raw=atob(payload),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ if(video.src)URL.revokeObjectURL(video.src)
+ const url=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}))
+ video.src=url
+ video.playbackRate=+$('speed').value
+ return url
+}
+function select(w){
+ generation++
+ const tag=generation
+ both.forEach(x=>x.pause())
+ word=w;item=data[w];preview=true;ready=false
+ for(const b of $('words').children)state(b,b.textContent===word)
+ $('hint').textContent=item.hint
+ $('name').textContent=word
+ $('marks').replaceChildren()
+ const s=document.createElement('span');s.textContent='关键帧';$('marks').append(s)
+ for(const mark of item.marks){
+  const b=btn((mark/30).toFixed(2)+'s','marks',()=>seek(mark*2));b.dataset.frame=mark*2
+ }
+ slider.max=Math.round(item.end*60)-1
+ const url=videoLoad(v,item.video)
+ videoLoad(prev,item.before)
+ $('save').href=url;$('save').download=word+'-自然动作版.mp4'
+ for(const x of both){
+  x.onloadedmetadata=()=>{
+   if(generation!==tag||ready||both.some(y=>y.readyState<1))return
+   ready=true
+   both.forEach(y=>y.playbackRate=+$('speed').value)
+   if(preview)seek(item.marks[0]*2,true)
+  }
+ }
+ drawUI(0);draw(0)
+}
+function crop(t){
+ if(part==='face')return [50,32,37]
+ let keys=item.track
+ for(let i=1;i<keys.length;i++){
+  let a=keys[i-1],b=keys[i]
+  if(t<=b[0]){
+   let k=Math.max(0,(t-a[0])/(b[0]-a[0]));k=k*k*(3-2*k)
+   return a.slice(1).map((v,j)=>v+(b[j+1]-v)*k)
+  }
+ }
+ return keys[keys.length-1].slice(1)
+}
+
+function draw(t){
+ const [x,y,s]=part==='full'?[50,50,100]:crop(t*30)
+ const u=-Math.max(0,Math.min(100-s,x-s/2))*100/s
+ const b=-Math.max(0,Math.min(100-s,y-s/2))*100/s
+ const tf='translate('+u+'%,'+b+'%) scale('+(100/s)+')'
+ for(const el of both)el.style.transform=tf
+}
+function drawUI(t){
+ const f=Math.max(0,Math.min(+slider.max,Math.floor(t*60+.0001)))
+ current=f;slider.value=f
+ $('stamp').textContent=t.toFixed(2)+' / '+item.end.toFixed(2)+' 秒'
+ $('tip').textContent=item.moves.filter(m=>m[0]<=t+.0005).pop()[1]
+ for(const b of $('marks').querySelectorAll('button'))state(b,+b.dataset.frame===f)
+ $('play').textContent=v.paused?(v.ended?'↻ 重播':'▶ 播放'):'Ⅱ 暂停'
+}
+
+function pause(){both.forEach(x=>x.pause())}
+function sync(t){
+ for(const x of both)x.currentTime=t
+ draw(t);drawUI(t)
+}
+function seek(frame,poster=false){
+ pause();preview=poster
+ const f=Math.max(0,Math.min(+slider.max,frame))
+ sync((f+.025)/60)
+}
+function play(reset=false){
+ if(reset||preview||v.ended||current>=+slider.max)sync(0)
+ else prev.currentTime=v.currentTime
+ preview=false
+ for(const x of both){
+  x.playbackRate=+$('speed').value
+  x.play().catch(e=>{if(e.name!=='AbortError')$('tip').textContent='请用浏览器打开本页播放'})
+ }
+}
+function toggle(){
+ if(v.paused)play()
+ else{pause();prev.currentTime=v.currentTime}
+}
+function step(dx){seek(current+dx)}
+v.onseeked=()=>{draw(v.currentTime);drawUI(v.currentTime)}
+v.onplay=v.onpause=()=>drawUI(v.currentTime)
+v.onended=()=>{
+ pause()
+ if($('loop').getAttribute('aria-pressed')==='true')play(true)
+ else{prev.currentTime=v.duration;drawUI(item.end)}
+}
+function tick(){
+ if(!v.paused&&!v.seeking&&ready){
+  const t=v.currentTime
+  if(Math.abs(prev.currentTime-t)>.055&&!prev.seeking)prev.currentTime=t
+  draw(t);drawUI(t)
+ }
+ requestAnimationFrame(tick)
+}
+$('play').onclick=v.onclick=prev.onclick=toggle
+$('restart').onclick=()=>play(true)
+$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1)
+$('mute').onclick=()=>state($('mute'),v.muted=!v.muted)
+$('loop').onclick=()=>state($('loop'),$('loop').getAttribute('aria-pressed')!=='true')
+$('speed').onchange=()=>both.forEach(x=>x.playbackRate=+$('speed').value)
+slider.oninput=()=>seek(+slider.value)
+Array.from($('scope').children).forEach((b,i)=>b.onclick=()=>{
+ part=['full','hand','face'][i]
+ for(const x of $('scope').children)state(x,x===b)
+ draw(v.currentTime)
+})
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('select,input,a')||e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.code==='Space'&&!e.target.matches('button')){e.preventDefault();toggle()}
+ if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();step(e.code==='ArrowRight'?1:-1)}
+})
+document.addEventListener('click',e=>{if(e.target.tagName==='BUTTON'&&e.detail)e.target.blur()})
+
+for(const g of Object.keys(groups))btn(g,'groups',()=>group(g)).dataset.g=g
+group('重点复看');tick()
+</script></body></html>
