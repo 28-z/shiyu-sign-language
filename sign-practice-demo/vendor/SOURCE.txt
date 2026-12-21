@@ -1,0 +1,4 @@
+MediaPipe Tasks Vision 0.10.21
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.21
+Models: https://developers.google.com/edge/mediapipe/solutions/vision
+Apache License 2.0

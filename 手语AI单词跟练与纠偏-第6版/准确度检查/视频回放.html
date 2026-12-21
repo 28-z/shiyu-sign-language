@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>第六版 · 本地回放检测</title><h2>本地回放 · 每秒 10 帧</h2><pre id="out">加载中</pre>
+<script type="module">
+import {PracticeAssessment as A} from './assessment.mjs'
+import {Preparation} from './preparation.mjs'
+const el=document.querySelector('pre'),c=document.createElement('canvas'),ctx=c.getContext('2d')
+const wait=(x,k)=>new Promise((ok,bad)=>{x['on'+k]=ok;x.onerror=()=>bad(Error('video '+x.error?.message))})
+async function check(id,mirror){
+ let w=new Worker('./vision-worker.js'),v=document.createElement('video')
+ try{
+ const run=(data,transfer=[])=>new Promise((ok,bad)=>{w.onmessage=({data:d})=>{if(d.type==='error')bad(Error(d.detail));else if(d.type!=='loading')ok(d.measurement)};w.onerror=e=>bad(Error(e.message));w.postMessage(data,transfer)})
+ v.muted=true;v.preload='auto';let init=wait(v,'loadeddata');v.src=id+'.mp4';await Promise.all([init,run({type:'init'})])
+ c.width=640;c.height=Math.round(640*v.videoHeight/v.videoWidth);ctx.setTransform(mirror?-1:1,0,0,1,mirror?640:0,0)
+ const p=new Preparation(),words=['hello','thanks'],a=words.map(k=>new A(k)),b=words.map(k=>new A(k))
+ let start=null,seq='',n=0,ok=0,lh=0,face=0,body=0
+ for(let t=0;t<Math.min(8000,v.duration*1000-10);t+=100){
+ const seek=wait(v,'seeked');v.currentTime=t/1000;await seek;ctx.drawImage(v,0,0,640,c.height)
+ const frame=await createImageBitmap(c),m=await run({type:'frame',frame,t,word:words[0]},[frame])
+ if(m.valid)ok++;if(m.reason.includes('左手'))lh++;if(m.faceValid)face++;if(m.bodyValid)body++;n++
+ a.forEach(e=>e.observe(t,m))
+ if(start!==null)b.forEach(e=>e.observe(t,m));else if(p.update(t,m).start)start=t
+ seq+=m.pointing?'P':m.thanksReady?(m.thumbUp?'U':'u'):m.valid?(m.thanksFist?'f':m.indexExtended?'i':'.'):m.reason.includes('左手')?'L':m.handCount?'?':'-'
+ }
+ const res=x=>x.map(e=>e.completed?'✓':e.word==='hello'?e.phase:e.phase+'~'+e.cycles).join('/')
+ el.textContent+='\n'+[id+(mirror?'镜':'原'),v.duration.toFixed(1),ok+'/'+n,'左'+lh,'脸'+face,'肩'+body,res(a),start??'无',res(b),seq].join(' ')
+ }finally{w.terminate();v.removeAttribute('src');v.load()}
+}
+el.textContent='片段 秒 有效手 左 脸 肩 从首帧(你好/谢谢) 准备结束ms 准备后(你好/谢谢) 逐帧'
+for(const id of ['m1','m2','r1','r2','a1','a2','m3','m4','m5','r3','r4','r5']){
+ for(const flip of (/[12]/.test(id)?[false,true]:[false])){try{await check(id,flip)}catch(e){el.textContent+='\n'+id+' '+e;break}}}
+el.textContent+='\n完成'
+</script>

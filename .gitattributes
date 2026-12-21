@@ -1,0 +1,8 @@
+*.blend binary
+*.npy binary
+*.wasm binary
+*.task binary
+*.mp4 binary
+*.wav binary
+*.zip binary
+*.command text eol=lf

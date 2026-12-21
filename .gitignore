@@ -1,0 +1,21 @@
+# 本机与开发环境
+.DS_Store
+._*
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+*.blend[0-9]*
+
+# 本地身份、托管绑定和客服往来
+.openai/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/手语AI单词跟练与纠偏-第6版/GitHub工单*.txt
+
+# 应用已有完整展开版，保留教学交付包
+/sign-practice-demo-v6.zip
+/手语AI单词跟练与纠偏-第6版/手语测试-最后版完整副本.zip

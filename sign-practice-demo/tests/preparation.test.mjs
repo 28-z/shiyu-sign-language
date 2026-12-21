@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Preparation} from '../preparation.mjs';
+const ready={valid:true,chest:true};
+test('准备超过两分钟仍不自动开始，不消耗动作计时',()=>{const p=new Preparation();for(let t=0;t<=120000;t+=100)assert.equal(p.update(t,{valid:false,reason:'未检测到手'}).start,false);assert.equal(p.elapsed,0);});
+test('位置可辨认且持续一秒后自动开始，无需再次点击',()=>{const p=new Preparation();for(let t=0;t<1000;t+=100)assert.equal(p.update(t,ready).start,false);assert.equal(p.update(1000,ready).start,true);});
+test('不要求精确贴合固定标线',()=>{const p=new Preparation();p.update(0,{...ready,guideAligned:false});for(let t=100;t<1000;t+=100)p.update(t,{...ready,guideAligned:false});assert.equal(p.update(1000,{...ready,guideAligned:false}).start,true);});
+test('准备时短暂漏检不清空进度，长时间离开才重置',()=>{const p=new Preparation();for(let t=0;t<=500;t+=100)p.update(t,ready);p.update(600,{valid:false});assert.equal(p.elapsed,500);p.update(1200,{valid:false});assert.equal(p.elapsed,0);assert.equal(p.update(1300,ready).start,false);});
+test('视频卡住不能用经过的墙钟时间跳过倒数',()=>{const p=new Preparation();p.update(0,ready);assert.equal(p.update(10000,ready).start,false);assert.equal(p.elapsed,0);});
+test('身体和面部不入镜也可准备完成',()=>{const p=new Preparation();for(let t=0;t<1000;t+=100)p.update(t,{valid:true,chest:false,faceValid:false,bodyValid:false});assert.equal(p.update(1000,{valid:true,chest:false}).start,true);});

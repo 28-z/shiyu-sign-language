@@ -1,0 +1,234 @@
+{
+  "status": "draft",
+  "note": "内部教研模板。谢谢的步骤标题来自交互原型，须复核。其他词步骤数可增减。时间码单位毫秒，按终版成片标注。review、shootCheck 和本备注不得发给客户端。",
+  "unitId": "U01",
+  "unit": "初次见面",
+  "lessonId": "L01",
+  "title": "日常问候与回应",
+  "version": "0.1-draft",
+  "tags": [
+    "初次见面",
+    "问候",
+    "零基础"
+  ],
+  "orderedWordIds": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05"
+  ],
+  "words": [
+    {
+      "wordId": "W01",
+      "label": "你好",
+      "scene": "第一次见到新朋友，先打个招呼。",
+      "budgetSec": 35,
+      "shootCheck": "起始姿态和表情是否清晰",
+      "tips": [],
+      "details": {
+        "手形": null,
+        "位置": null,
+        "轨迹": null,
+        "朝向": null,
+        "表情": null
+      },
+      "media": {
+        "url": null,
+        "poster": null,
+        "durationMs": null,
+        "sha256": null
+      },
+      "steps": [
+        {
+          "id": "W01-S01",
+          "title": null,
+          "hint": null,
+          "startMs": null,
+          "endMs": null,
+          "thumb": null
+        }
+      ],
+      "review": {
+        "sourceRef": null,
+        "rightsRef": null,
+        "teacherRef": null,
+        "deafReviewerRef": null,
+        "approvedSha256": null,
+        "approved": false
+      }
+    },
+    {
+      "wordId": "W02",
+      "label": "谢谢",
+      "scene": "对方帮你找到了座位，向对方道谢。",
+      "budgetSec": 50,
+      "shootCheck": "第三步必须保留第一次前弯末尾至回正再弯的过渡",
+      "tips": [],
+      "details": {
+        "手形": null,
+        "位置": null,
+        "轨迹": null,
+        "朝向": null,
+        "表情": null
+      },
+      "media": {
+        "url": null,
+        "poster": null,
+        "durationMs": null,
+        "sha256": null
+      },
+      "steps": [
+        {
+          "id": "W02-S01",
+          "title": "伸出拇指",
+          "hint": null,
+          "startMs": null,
+          "endMs": null,
+          "thumb": null
+        },
+        {
+          "id": "W02-S02",
+          "title": "向前弯一下",
+          "hint": null,
+          "startMs": null,
+          "endMs": null,
+          "thumb": null
+        },
+        {
+          "id": "W02-S03",
+          "title": "回正，再弯一次",
+          "hint": null,
+          "startMs": null,
+          "endMs": null,
+          "thumb": null
+        }
+      ],
+      "review": {
+        "sourceRef": null,
+        "rightsRef": null,
+        "teacherRef": null,
+        "deafReviewerRef": null,
+        "approvedSha256": null,
+        "approved": false
+      }
+    },
+    {
+      "wordId": "W03",
+      "label": "对不起",
+      "scene": "不小心挡住了别人的路，表达歉意。",
+      "budgetSec": 45,
+      "shootCheck": "位置和方向是否同时可见",
+      "tips": [],
+      "details": {
+        "手形": null,
+        "位置": null,
+        "轨迹": null,
+        "朝向": null,
+        "表情": null
+      },
+      "media": {
+        "url": null,
+        "poster": null,
+        "durationMs": null,
+        "sha256": null
+      },
+      "steps": [
+        {
+          "id": "W03-S01",
+          "title": null,
+          "hint": null,
+          "startMs": null,
+          "endMs": null,
+          "thumb": null
+        }
+      ],
+      "review": {
+        "sourceRef": null,
+        "rightsRef": null,
+        "teacherRef": null,
+        "deafReviewerRef": null,
+        "approvedSha256": null,
+        "approved": false
+      }
+    },
+    {
+      "wordId": "W04",
+      "label": "没关系",
+      "scene": "对方刚向你道歉，你想告诉对方没关系。",
+      "budgetSec": 45,
+      "shootCheck": "回应语境和表情是否清晰",
+      "tips": [],
+      "details": {
+        "手形": null,
+        "位置": null,
+        "轨迹": null,
+        "朝向": null,
+        "表情": null
+      },
+      "media": {
+        "url": null,
+        "poster": null,
+        "durationMs": null,
+        "sha256": null
+      },
+      "steps": [
+        {
+          "id": "W04-S01",
+          "title": null,
+          "hint": null,
+          "startMs": null,
+          "endMs": null,
+          "thumb": null
+        }
+      ],
+      "review": {
+        "sourceRef": null,
+        "rightsRef": null,
+        "teacherRef": null,
+        "deafReviewerRef": null,
+        "approvedSha256": null,
+        "approved": false
+      }
+    },
+    {
+      "wordId": "W05",
+      "label": "再见",
+      "scene": "活动结束，向刚认识的朋友道别。",
+      "budgetSec": 35,
+      "shootCheck": "动作结束是否完整入镜",
+      "tips": [],
+      "details": {
+        "手形": null,
+        "位置": null,
+        "轨迹": null,
+        "朝向": null,
+        "表情": null
+      },
+      "media": {
+        "url": null,
+        "poster": null,
+        "durationMs": null,
+        "sha256": null
+      },
+      "steps": [
+        {
+          "id": "W05-S01",
+          "title": null,
+          "hint": null,
+          "startMs": null,
+          "endMs": null,
+          "thumb": null
+        }
+      ],
+      "review": {
+        "sourceRef": null,
+        "rightsRef": null,
+        "teacherRef": null,
+        "deafReviewerRef": null,
+        "approvedSha256": null,
+        "approved": false
+      }
+    }
+  ]
+}
