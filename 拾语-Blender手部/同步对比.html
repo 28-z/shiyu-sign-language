@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾语 · 手部动作同步对比</title>
+<style>
+:root{font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#1b263c;background:#f1f4fa;accent-color:#4157db}
+*{box-sizing:border-box}body{max-width:1320px;margin:0 auto;padding:24px clamp(12px,3vw,45px)}h1{font-size:22px;margin:0}b{color:#4157db}header,footer,nav,section,figcaption{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,figcaption{justify-content:space-between}header{margin-bottom:18px}
+button,select{background:white;border:1px solid #dae0ee;border-radius:9px;font:inherit;padding:7px 14px;cursor:pointer;color:inherit}button:hover{color:#4157db}button.on,#play{background:#4157db;color:white;border-color:#4157db}
+main{display:grid;grid-template-columns:1fr 1fr;gap:15px}figure,footer{background:white;border:1px solid #dfe4ed;border-radius:17px;padding:12px;margin:0}video{width:100%;aspect-ratio:1;display:block;border-radius:10px;background:#d6dfeb}figcaption{padding:1px 5px 10px;font-weight:600}small{font-weight:400;color:#6a758f}footer{padding:16px;margin-top:15px;justify-content:space-between}input{width:100%;margin:0;height:22px;cursor:pointer}output{font-variant-numeric:tabular-nums}p{font-size:13px;color:#66748b}#err{color:#ad3723}
+@media(max-width:680px){body{padding:15px 8px}main{gap:6px}figure{padding:5px}figcaption{font-size:13px;padding:4px 2px 7px}figcaption small{display:none}button,select{font-size:13px;padding:7px 10px}footer{padding:12px}h1{font-size:18px}}
+</style>
+<header><h1><b>拾语</b>　手部动作同步对比</h1><nav><button class="on" id="both">人物与特写</button><button id="compare">新版与旧版</button></nav></header>
+<main>
+<figure><figcaption><span id="label">人物联动</span><small>Blender</small></figcaption><video id="a" src="./拾语-人物联动.mp4" muted playsinline preload="auto"></video></figure>
+<figure><figcaption><span id="label2">右手特写</span><small id="engine">Blender</small></figcaption><video id="b" src="./拾语-右手特写.mp4" muted playsinline preload="auto"></video></figure>
+</main>
+<footer>
+<input type="range" min="0" max="149" value="0" aria-label="时间轴" id="time">
+<section><button id="play">播放</button><button id="prev">上一帧</button><button id="next">下一帧</button><select id="rate" aria-label="播放速度"><option value=".25">0.25 倍速</option><option value=".5">0.5 倍速</option><option value="1" selected>原速</option></select></section>
+<output id="clock"></output>
+</footer>
+<p>自然收放练习 · 5 秒 · 30 帧/秒　使用同一份动作数据。按空格播放或暂停，用左右方向键逐帧查看。此片仅供检查动画效果。</p>
+<p id="err" role="status"></p>
+<script>
+const $=id=>document.getElementById(id),a=$('a'),b=$('b'),movies=[a,b];let current=0,run=false,req;
+function show(n){current=Math.min(149,Math.max(0,n));$('time').value=current;$('clock').textContent='第 '+(current+1)+' / 150 帧　'+(current/30).toFixed(2)+' 秒'}
+function stop(){run=false;cancelAnimationFrame(req);movies.forEach(v=>v.pause());$('play').textContent='播放'}
+function go(n){stop();show(n);movies.forEach(v=>v.currentTime=(current+.1)/30)}
+function update(){if(!run)return;show(Math.floor(a.currentTime*30+.00001));if(Math.abs(a.currentTime-b.currentTime)>.055)b.currentTime=a.currentTime;if(a.ended){stop();go(149);return}req=requestAnimationFrame(update)}
+async function toggle(){if(run){go(current);return}if(current===149)go(0);run=true;$('play').textContent='暂停';try{await Promise.all(movies.map(v=>v.play()));update()}catch(e){stop();$('err').textContent='视频未能播放，请保留项目的文件夹结构，并使用本机浏览器打开。'}}
+function change(compare){stop();$('err').textContent='';$('label').textContent=compare?'新版 · 右手特写':'人物联动';$('label2').textContent=compare?'旧版 · 右手特写':'右手特写';$('engine').textContent=compare?'网页模型':'Blender';$('both').classList.toggle('on',!compare);$('compare').classList.toggle('on',compare);a.src=compare?'./拾语-右手特写.mp4':'./拾语-人物联动.mp4';b.src=compare?'../拾语-自然收放-单手特写.mp4':'./拾语-右手特写.mp4';movies.forEach(v=>{v.onloadedmetadata=()=>{v.currentTime=(current+.1)/30;v.playbackRate=+$('rate').value}})}
+$('play').onclick=toggle;$('time').oninput=e=>go(+e.target.value);$('prev').onclick=()=>go(current-1);$('next').onclick=()=>go(current+1);$('both').onclick=()=>change(false);$('compare').onclick=()=>change(true);$('rate').onchange=e=>movies.forEach(v=>v.playbackRate=+e.target.value);
+window.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();toggle()}else if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();go(current+(e.code==='ArrowLeft'?-1:1))}};show(0);
+</script>
+</html>

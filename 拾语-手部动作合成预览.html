@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾语 · 手部动作合成预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui,"PingFang SC",sans-serif;color:#1b2542;background:#f4f6fb}
+header{border-bottom:1px solid #e0e6f0;background:white}header div,main{max-width:1300px;margin:auto;padding:18px 3%}header div,section,.row,label{display:flex;align-items:center;gap:10px}header b{font-size:19px;color:#404ce1}header span{margin-left:auto;font-size:12px;color:#606f85}h1{font-size:17px;font-weight:600;margin:0;border-left:1px solid #dde2ed;padding-left:12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 318px;align-items:start;gap:20px}
+article,aside{background:white;border-radius:18px;padding:20px;border:1px solid #e1e6ef}
+section,label{justify-content:space-between}section{flex-wrap:wrap}
+#stage{border-radius:12px;background:#e9edf6;display:grid;place-items:center;min-height:300px;overflow:hidden}
+canvas{width:100%;height:auto;max-height:68svh;object-fit:contain;touch-action:none;cursor:move;display:block}
+button,select,input{font:inherit;color:inherit;accent-color:#4051dc}button,select{border:1px solid #dce2ed;border-radius:9px;background:white;padding:8px 13px;font-weight:500;cursor:pointer}button:hover{background:#f1f3fc}button:disabled{opacity:.4;cursor:default}
+.blue,.blue:hover{background:#4051dc;color:white;border-color:#4051dc}
+h2{font-size:15px;margin:0 0 11px}aside button{width:100%}aside .row{gap:6px}aside .row button{padding:7px 5px;font-size:13px}
+small,p,#status{display:block;color:#64738e;font-size:12px;margin:7px 0;overflow-wrap:anywhere}#status{color:#4352bb}
+hr{border:none;border-top:1px solid #e2e7f1;margin:17px 0}input[type=range]{width:100%;margin:4px 0 10px;height:18px;cursor:pointer}
+input[type=number]{width:77px;border:1px solid #dce2ed;padding:4px 7px;border-radius:6px}
+input[type=file]{display:none}label{font-size:13px}output,time{font-variant-numeric:tabular-nums}
+#timeline{margin:14px 0 8px}.selected{color:#3543cf;border:1px solid #a9b4ff;background:#eef0ff}
+#clock{font-size:13px}#side{font-size:12px;color:#55678f}
+@media(max-width:830px){main{display:flex;flex-direction:column;gap:12px}article,aside{width:100%;padding:14px}article{position:sticky;top:0;z-index:1}canvas{max-height:38svh}#stage{min-height:0}header span{display:none}article button,article select{padding:6px 8px}#status{margin-bottom:0}}
+</style>
+<header><div><b>拾语</b><h1>手部动作合成预览</h1><span>本地处理 · 素材不会上传</span></div></header>
+<main>
+<article>
+<div id="stage"><canvas id="screen" width="1152" height="864" aria-label="合成预览，拖动手部调整位置"></canvas></div>
+<input type="range" id="timeline" min="0" max="3" value="0" step="0.001" aria-label="时间轴">
+<section><div class="row"><button id="play" class="blue">▶ 播放</button><time id="clock">0.00 / 3.00 s</time></div>
+<div class="row"><select id="rate" aria-label="预览速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>原速</option></select><button id="export">导出静音视频</button></div></section>
+<div id="status" role="status">内置食指弯曲示例，仅用于测试。可直接拖动模型。</div>
+</article>
+<aside>
+<h2>1　选择底图或视频</h2>
+<button id="source">＋ 导入人物图片或视频</button><input type="file" id="sourceFile" accept="image/png,image/jpeg,image/webp,video/*">
+<small id="sourceName">未导入 · 纯色背景</small>
+<hr><h2>2　载入关节动作</h2>
+<button id="action">＋ 导入编辑器动作 JSON</button><input type="file" id="actionFile" accept=".json,application/json">
+<small id="actionName">示例 · 右手 · 3 秒</small>
+<label>动作开始（秒）<input type="number" min="0" value="0" step="0.1" id="offset"></label>
+<hr><h2>3　对齐画面</h2>
+<div class="row"><button id="card" class="selected">手部特写</button><button id="direct">透明叠加</button></div>
+<p id="how">拖动特写框到空白处，避免遮挡脸部和手臂。</p>
+<label>尺寸<output id="sizeN"></output></label><input type="range" id="size" min="12" max="110" value="66" aria-label="尺寸">
+<label>画面内旋转<output id="turnN"></output></label><input type="range" id="turn" min="-180" max="180" value="0" aria-label="画面内旋转">
+<label>手掌视角<output id="angleN"></output></label><input type="range" id="angle" min="-180" max="180" value="36" aria-label="手掌视角">
+<div class="row"><button id="record">记下位置</button><button id="reset">重置位置</button></div>
+<small id="points">固定位置</small>
+<p>位置可随时间变化。底图中的原手不会自动消失，手臂和面部保持原样。离开页面后需重新载入素材。</p>
+</aside>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(Math.max(x,a),b),D=Math.PI/180;
+const fps=30;
+function frame(x=0,y=0,z=0){return [1,0,0,0,1,0,0,0,1,x,y,z]}
+function move(m,x,y,z){let n=m.slice();for(let i=0;i<3;i++)n[i+9]+=m[i]*x+m[3+i]*y+m[6+i]*z;return n}
+function spin(m,k,d){let n=m.slice(),a=(k+1)%3*3,b=(k+2)%3*3,c=Math.cos(d*D),s=Math.sin(d*D);for(let i=0;i<3;i++){n[a+i]=c*m[a+i]+s*m[b+i];n[b+i]=c*m[b+i]-s*m[a+i]}return n}
+const rx=(m,d)=>spin(m,0,d),ry=(m,d)=>spin(m,1,d),rz=(m,d)=>spin(m,2,d);
+const mats=[[218,226,241],[75,99,236],[57,73,103],[140,159,192],[40,52,78],[110,184,255],[236,240,250]];
+const cache=new Map(),res=32;
+function loft(id,rings,power=1){
+ if(cache.has(id))return cache.get(id);
+ const verts=[],tri=[],pow=x=>Math.sign(x)*Math.abs(x)**power;
+ for(let i=0;i<rings.length;i++){
+   const [y,w,d,x=0,z=0]=rings[i];
+   for(let j=0;j<res;j++){
+     const t=j*Math.PI*2/res;
+     verts.push([x+w*pow(Math.cos(t)),y,z+d*pow(Math.sin(t))]);
+     if(i){let a=(i-1)*res+j,b=(i-1)*res+(j+1)%res;tri.push(a,a+res,b,b,a+res,b+res)}
+   }
+ }
+ for(let i=0;i<rings.length;i++)for(let j=0;j<res;j++){
+   const u=verts[Math.min(i+1,rings.length-1)*res+j],v=verts[Math.max(0,i-1)*res+j],r=verts[i*res+(j+1)%res],l=verts[i*res+(j+res-1)%res];
+   const a=u[0]-v[0],b=u[1]-v[1],c=u[2]-v[2],d=r[0]-l[0],e=r[2]-l[2];
+   const nx=b*e,ny=c*d-a*e,nz=-b*d,len=Math.hypot(nx,ny,nz)||1;
+   verts[i*res+j].push(nx/len,ny/len,nz/len)
+ }
+ let g={verts,tri,data:new Float32Array(verts.length*5)};cache.set(id,g);return g
+}
+function barrel(h,w,d,r,ratio=1,p=.9){
+ const key=[h,w,d,r,ratio,p].join('_');if(cache.has(key))return cache.get(key);
+ const rings=[];for(const edge of [0,1])for(let i=0;i<=5;i++){
+ const a=i*Math.PI/10,t=edge?Math.cos(a):Math.sin(a),f=edge?ratio:1;
+ const y=edge?h-r+r*Math.sin(a):r-r*Math.cos(a);
+ rings.push([y,(w-r*(1-t))*f,(d-r*(1-t))*f]);}
+ rings.unshift([0,.001,.001]);rings.push([h,.001,.001]);return loft(key,rings,p)
+}
+function ball(r){const k='b'+r;if(cache.has(k))return cache.get(k);return loft(k,Array.from({length:15},(_,i)=>{let a=i*Math.PI/14,w=Math.max(.001,r*Math.sin(a));return [-r*Math.cos(a),w,w]}))}
+const names=['拇指','食指','中指','无名指','小指','手腕'];
+const regular=[['指根弯曲','MCP',0,90],['中间关节','PIP',0,105],['末端关节','DIP',0,80],['左右张开','',-22,22]];
+const axes=[[['拇指外展','CMC',5,65],['指根弯曲','MCP',0,65],['末端弯曲','IP',0,80],['拇指对掌','CMC',0,100]],regular,regular,regular,regular,[['屈伸','',-65,65],['左右偏转','',-30,30],['前臂旋转','',-90,90]]];
+const flat=[48,8,6,12,0,0,0,6,0,0,0,1,0,0,0,-5,0,0,0,-12,0,0,0];
+const fist=[52,40,43,88,78,93,61,1,80,91,58,0,81,92,62,-1,81,93,60,-3,0,0,0];
+function preset(n){const p=(n?fist:flat).slice();if(n>=2){p.splice(4,4,0,0,0,n===2?4:14);if(n===3)p.splice(8,4,0,0,0,-7)}return p}
+function build(p){
+ const pieces=[],joints=[];
+ function part(m,g,color,f=5,j=0,accent=false){pieces.push({m,g,color,f,j,accent})}
+ const wrist=rz(ry(rx(frame(),p[20]),p[22]),-p[21]);
+ part(frame(0,-31,0),barrel(26,30,20,4,.96,.74),2);
+ part(frame(0,-29,0),barrel(3,30.2,20.3,1,1,.74),1);
+ part(frame(0,-21,0),barrel(13,30.5,20.2,2,.96,.74),0,5,0,true);
+ part(frame(),ball(15),4);joints[5]=[wrist];
+ const palm=loft('palm',[[0,.01,.01],[0,21,11],[2,27,15],[8,30,16],[22,34,17],[44,40,16],[62,43,14],[74,42,12.3],[79,40,11],[83,32,9,5],[86,21,6,9],[87,.01,.01,10]],.76);
+ part(wrist,palm,0,5,0,true);
+ part(move(wrist,0,2,0),barrel(5,28.5,16,1.7,1,.82),3);
+ const sizes=[[30.7,86,0,40,25,21,9.65],[10,89,-1,44,27,22,10],[-10.8,85,0,41,25,21,9.5],[-30.1,77,1.5,33,20,18,8.3]];
+ function segment(m,l,w,f,j,tip){
+   part(m,ball(w*.9),2,f,j);
+   const hinge=rz(m,90);
+   part(move(hinge,0,-w*.96,0),barrel(w*1.92,w*.65,w*.65,1.1),3,f,j);
+   for(const sign of [-1,1])part(move(hinge,0,sign*w*.97-.48,0),barrel(.96,w*.39,w*.39,.44),4,f,j);
+   const y=w*.33, end=tip?l:l-w*.34;
+   part(move(m,0,y,0),barrel(end-y,w,w*.93,tip?w*.78:Math.min(w*.54,(end-y)*.45),tip?.91:.94,.84),0,f,j,true);
+   if(!tip)part(move(m,0,end-2.9,0),barrel(2.35,w*.88,w*.84,.95,.96,.87),3,f,j);
+   else part(move(m,0,y+2,-w*.76),barrel((l-y)*.62,w*.62,w*.15,w*.13,.93,.8),6,f,j)
+ }
+ sizes.forEach(([x,y,z,a,b,c,w],index)=>{
+   const f=index+1,i=f*4;
+   let m=rz(move(wrist,x,y,z),-p[i+3]);joints[f]=[];
+   part(move(m,0,-12,0),barrel(14,w*1.02,w*.95,4),0,f,0);
+   [a,b,c].forEach((len,j)=>{m=rx(m,p[i+j]);joints[f].push(m);segment(m,len,w*(1-.075*j),f,j,j===2);m=move(m,0,len,0)})
+ });
+ const base=move(wrist,25,21,9);
+ let m=rz(ry(base,-p[3]),-p[0]);joints[0]=[];
+ [42,31,25].forEach((l,j)=>{
+   if(j===1)m=ry(m,p[3]*1.22);
+   if(j)m=rz(m,p[j]);
+   joints[0].push(m);
+   if(j===0){part(base,ball(12),2,0,0);part(move(m,0,-5,0),barrel(l+1,15,13,9,.76,.9),0,0,0,true)}
+   else segment(m,l,j===1?11:10,0,j,j===2);
+   m=move(m,0,l,0)
+ });
+ return {pieces,joints}
+}
+// 正交投影、逐像素深度测试和表面光照，模型拾取与深度缓冲共享同一索引。
+let width,height,zbuf,ids,img;
+function buffers(ctx,w,h){
+ if(width===w&&height===h)return;width=w;height=h;
+ img=ctx.createImageData(w,h);zbuf=new Float32Array(w*h);ids=new Uint8Array(w*h)
+}
+function raster(g,m,scale,ox,oy,side,color,id){
+ const {verts,data:v,tri}=g;
+ for(let i=0,k=0;i<verts.length;i++,k+=5){
+  const a=verts[i],x=a[0],y=a[1],z=a[2],nx=a[3],ny=a[4],nz=a[5];
+  v[k]=ox+side*scale*(m[0]*x+m[3]*y+m[6]*z+m[9]);
+  v[k+1]=oy-scale*(m[1]*x+m[4]*y+m[7]*z+m[10]);
+  v[k+2]=m[2]*x+m[5]*y+m[8]*z+m[11];
+  const u=side*(m[0]*nx+m[3]*ny+m[6]*nz),t=m[1]*nx+m[4]*ny+m[7]*nz,l=m[2]*nx+m[5]*ny+m[8]*nz;
+  v[k+3]=.57+.41*Math.max(0,-.48*u+.68*t+.55*l)+.13*Math.max(0,.79*u+.1*t+.6*l)+.055*t;
+  v[k+4]=44*Math.pow(Math.max(0,-.27*u+.39*t+.88*l),26)+19*Math.pow(1-clamp(l,0,1),4);
+ }
+ const pixels=img.data,R=color[0],G=color[1],B=color[2];
+ for(let i=0;i<tri.length;i+=3){
+  const a=tri[i]*5,b=tri[i+1]*5,c=tri[i+2]*5;
+  const x0=v[a],y0=v[a+1],x1=v[b],y1=v[b+1],x2=v[c],y2=v[c+1],bx=x1-x0,by=y1-y0,cx=x2-x0,cy=y2-y0,det=bx*cy-by*cx;
+  if(det*side>=-.00001)continue;
+  const xmin=Math.max(0,Math.ceil(Math.min(x0,x1,x2))),xmax=Math.min(width-1,Math.floor(Math.max(x0,x1,x2))),ymin=Math.max(0,Math.ceil(Math.min(y0,y1,y2))),ymax=Math.min(height-1,Math.floor(Math.max(y0,y1,y2)));
+  const du=cy/det,dv=-by/det;
+  for(let y=ymin;y<=ymax;y++){
+   let u=(xmin-x0)*du-(y-y0)*cx/det,vv=(xmin-x0)*dv+(y-y0)*bx/det;
+   for(let x=xmin,k=y*width+x;x<=xmax;x++,k++,u+=du,vv+=dv){
+     const rem=1-u-vv;if(rem<-.00001||u<-.00001||vv<-.00001)continue;
+     const z=rem*v[a+2]+u*v[b+2]+vv*v[c+2];if(z<=zbuf[k])continue;
+     zbuf[k]=z;ids[k]=id;
+     const l=rem*v[a+3]+u*v[b+3]+vv*v[c+3],s=rem*v[a+4]+u*v[b+4]+vv*v[c+4],off=k*4;
+     pixels[off]=R*l+s;pixels[off+1]=G*l+s;pixels[off+2]=B*l+s;pixels[off+3]=255;
+   }
+  }
+ }
+}
+function shade(scale){
+ const off=Math.max(1,Math.round(scale*2.1)),offsets=[off,-off,off*width,-off*width,(width+1)*off*2,(width-1)*off*2,(-width+1)*off*2,(-width-1)*off*2],pix=img.data;
+ for(let k=0;k<ids.length;k++){if(!ids[k])continue;
+ let ao=0;for(let j=0;j<8;j++){const diff=zbuf[k+offsets[j]]-zbuf[k];if(diff>1&&diff<30)ao+=Math.min(1,(diff-1)*.22)*(1-diff/30)}
+ let dim=1-.061*ao;pix[k*4]*=dim;pix[k*4+1]*=dim;pix[k*4+2]*=dim;
+ }
+}
+let f=1,j=1,view=1,yaw=36,pitch=-9,zoom=1,pan=[0,0],marks=true,hits=[],dirty=false,playing=false,recording=false,startTime=0;
+const start=flat.slice();start.splice(4,3,12,37,20);
+const curled=start.slice();curled.splice(4,3,65,89,52);
+let doc={version:1,fps,side:1,frames:90,keys:[{t:0,p:start},{t:45,p:curled},{t:90,p:start.slice()}]},t=0;
+function sample(time){
+ const keys=doc.keys;let i=keys.findIndex(k=>k.t>=time);
+ if(i<0)return keys[keys.length-1].p.slice();if(!i||keys[i].t===time)return keys[i].p.slice();
+ const a=keys[i-1],b=keys[i],x=(time-a.t)/(b.t-a.t),s=x*x*(3-2*x);
+ return a.p.map((v,k)=>v+(b.p[k]-v)*s)
+}
+function render(target,w,h,pose,ui,ratio=1){
+ buffers(target,w,h);zbuf.fill(-1e8);ids.fill(0);img.data.fill(0);
+ const {pieces,joints}=build(pose),camera=ry(rx(frame(),pitch),yaw),side=doc.side;
+ function project(m){
+  let out=new Array(12);
+  for(let k=0;k<12;k+=3)for(let a=0;a<3;a++)out[k+a]=camera[a]*m[k]+camera[a+3]*m[k+1]+camera[a+6]*m[k+2];return out
+ }
+ const scale=Math.min(w/199,(h-(ui?96*ratio:h*.08))/223)*zoom;
+ const ox=w*.5+pan[0]*w-scale*side*(camera[3]*74+camera[0]*10),oy=h*.5+pan[1]*h+scale*(camera[4]*74+camera[1]*10);
+ for(const q of pieces){
+  const highlight=ui&&marks&&!playing&&q.accent&&q.f===f;
+  const col=highlight?(q.j===(j===3||f===5?0:j)?mats[1]:[155,171,247]):mats[q.color];
+  raster(q.g,project(q.m),scale,ox,oy,side,col,q.f*4+q.j+1)
+ }
+ shade(scale);target.putImageData(img,0,0);
+}
+function validate(d){
+ if(d?.version!==1||d.fps!==30||![60,90,150,240,300].includes(d.frames)||![-1,1].includes(d.side)||!Array.isArray(d.keys)||!d.keys.length||d.keys.length>d.frames+1)throw Error();
+ let prev=-1;
+ const keys=d.keys.map(k=>{
+  if(!Number.isInteger(k.t)||k.t<=prev||k.t>d.frames||!Array.isArray(k.p)||k.p.length!==23)throw Error();
+  prev=k.t;k.p.forEach((v,i)=>{const a=axes[Math.floor(i/4)][i%4];if(!Number.isFinite(v)||v<a[2]||v>a[3])throw Error()});return {t:k.t,p:k.p.slice()}
+ });
+ return {version:1,fps,side:d.side,frames:d.frames,keys}
+}
+
+const screenEl=$('screen'),out=screenEl.getContext('2d'),layer=document.createElement('canvas'),lc=layer.getContext('2d');
+let media=null,isVideo=false,card=true,offset=0,position=[.5,.5],points=[],clock=0,total=3,run=false,exporting=false,raf=0,startTS=0,ver=0,srcURL='',dragging=null;
+
+const duration=()=>doc.frames/30;
+function msg(s){$('status').textContent=s}
+function posAt(s){
+ if(!points.length)return position;
+ const i=points.findIndex(p=>p.s>=s);if(i<0)return points.at(-1).pos;if(!i)return points[0].pos;
+ const a=points[i-1],b=points[i];return a.pos.map((v,k)=>v+(b.pos[k]-v)*(s-a.s)/(b.s-a.s))
+}
+function initTiming(){
+ total=isVideo?media.duration:offset+duration();$('timeline').max=total;
+ const end=offset+duration();msg(isVideo&&end>total+.001?'视频结束时将截断动作，建议提前开始或缩短动作。':'把时间轴拖至需要的位置，调整特写或标记手腕。')
+}
+function layout(){
+ const w=screenEl.width,h=screenEl.height;
+ const side=Math.min(w,h)*Number($('size').value)/100;
+ const p=dragging?position:posAt(clock);
+ return [p[0]*w,p[1]*h,side]
+}
+function draw(){
+ const w=screenEl.width,h=screenEl.height;
+ out.fillStyle='#e6ebf7';out.fillRect(0,0,w,h);
+ if(media&&(!isVideo||media.readyState>=2))out.drawImage(media,0,0,w,h);
+ const [x,y,side]=layout();
+ if(clock>=offset-.001&&clock<=offset+duration()+.001){
+ const size=Math.max(210,Math.min(900,Math.round(side*1.26)));
+ if(layer.width!==size){layer.width=layer.height=size}
+ yaw=+$('angle').value;pitch=0;zoom=.86;
+ render(lc,size,size,sample(clamp((clock-offset)*30,0,doc.frames)),false);
+ out.save();out.translate(x,y);
+ if(card){out.fillStyle='rgba(249,251,255,.96)';out.shadowColor='#21284921';out.shadowBlur=18;out.beginPath();out.roundRect(-side/2,-side/2,side,side,side*.065);out.fill();out.shadowBlur=0}
+ out.rotate($('turn').value*D);
+ const sc=side*.92/223*zoom;
+ if(!card)out.translate(sc*doc.side*10*Math.cos(yaw*D),-sc*74);
+ out.drawImage(layer,-side/2,-side/2,side,side);
+ if(!card&&!run&&!exporting){out.strokeStyle='#475bfc';out.lineWidth=2;out.beginPath();out.arc(0,0,7,0,Math.PI*2);out.stroke()}
+ out.restore()
+ }
+ $('timeline').value=clock;$('clock').textContent=clock.toFixed(2)+' / '+total.toFixed(2)+' s';
+}
+function pause(){run=false;cancelAnimationFrame(raf);if(isVideo)media.pause();$('play').textContent='▶ 播放'}
+function seek(s){pause();clock=clamp(s,0,total);if(isVideo)media.currentTime=clock;draw()}
+function clearPositions(){
+ points=[];position=media&&card?[.765,.7]:[.5,card?.5:.69];$('points').textContent='固定位置';draw()
+}
+function resetLayout(){
+ $('size').value=media?(card?37:30):66;$('turn').value=0;clearPositions();slider()
+}
+function mode(next){
+ pause();card=next;$('card').classList.toggle('selected',card);$('direct').classList.toggle('selected',!card);
+ $('how').textContent=card?'拖动特写框到空白处，避免遮挡脸部和手臂。':'拖动蓝色圆点对齐手腕。圆点在播放和导出时隐藏。';
+ resetLayout();seek(offset)
+}
+$('card').onclick=()=>{if(!card)mode(true)};$('direct').onclick=()=>{if(card)mode(false)};
+function slider(){for(const id of ['size','turn','angle'])$(id+'N').value=$(id).value+(id==='size'?'%':'°');draw()}
+for(const id of ['size','turn','angle'])$(id).oninput=slider;
+$('offset').onchange=()=>{offset=clamp(+$('offset').value||0,0,isVideo?Math.max(0,media.duration-.05):60);$('offset').value=offset;initTiming();seek(offset)};
+$('timeline').oninput=e=>seek(+e.target.value);
+function record(){
+ if(clock<offset-.001||clock>offset+duration()+.001){msg('请先将时间轴移到手部动作范围内。');return}
+ const s=Math.round(clock*1000)/1000;
+ points=points.filter(k=>Math.abs(k.s-s)>.015);points.push({s,pos:position.slice()});points.sort((a,b)=>a.s-b.s);
+ $('points').textContent=points.length+' 个位置点 · '+points.map(k=>k.s.toFixed(2)+'s').join(' / ');draw()
+}
+$('record').onclick=()=>{pause();position=posAt(clock).slice();record();msg('移到下一个时间点，再拖动手部即可自动记下新位置。')};$('reset').onclick=()=>{pause();clearPositions()};
+function mp(e){
+ const b=screenEl.getBoundingClientRect(),scale=Math.min(b.width/screenEl.width,b.height/screenEl.height),w=screenEl.width*scale,h=screenEl.height*scale;
+ return [(e.clientX-b.left-(b.width-w)/2)/w,(e.clientY-b.top-(b.height-h)/2)/h]
+}
+screenEl.onpointerdown=e=>{
+ if(!e.isPrimary)return;pause();
+ if(clock<offset-.001||clock>offset+duration()+.001){seek(offset);return}
+ screenEl.setPointerCapture(e.pointerId);const q=mp(e);position=posAt(clock).slice();dragging=q.map((v,i)=>v-position[i])
+};
+screenEl.onpointermove=e=>{if(!dragging||!e.isPrimary)return;position=mp(e).map((v,i)=>clamp(v-dragging[i],0,1));draw()};
+screenEl.onpointerup=screenEl.onpointercancel=()=>{if(!dragging)return;dragging=null;if(points.length)record();draw()};
+$('action').onclick=()=>$('actionFile').click();$('source').onclick=()=>$('sourceFile').click();
+$('actionFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;pause();
+ try{if(f.size>1e6)throw Error();doc=validate(JSON.parse(await f.text()));$('actionName').textContent=f.name+' · '+(doc.side===1?'右手':'左手')+' · '+duration()+' 秒';clearPositions();initTiming();seek(offset)}
+ catch{msg('未识别的动作数据，请选择 3D 手部动作编辑器导出的 JSON。')}e.target.value=''
+};
+$('sourceFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;pause();e.target.value='';
+ const video=file.type.startsWith('video/'),v=document.createElement(video?'video':'img'),url=URL.createObjectURL(file),key=++ver;
+ try{
+  v.muted=true;v.playsInline=true;
+  await new Promise((resolve,reject)=>{v[video?'onloadeddata':'onload']=resolve;v.onerror=reject;v.src=url});
+  if(key!==ver||video&&(!Number.isFinite(v.duration)||v.duration<=0))throw Error();
+  if(srcURL)URL.revokeObjectURL(srcURL);srcURL=url;media=v;isVideo=video;
+  const w=video?v.videoWidth:v.naturalWidth,h=video?v.videoHeight:v.naturalHeight;
+  screenEl.width=2*Math.max(1,Math.round(w*640/Math.max(w,h)));screenEl.height=2*Math.max(1,Math.round(h*640/Math.max(w,h)));
+  $('sourceName').textContent=file.name+(video?' · '+v.duration.toFixed(2)+' 秒':'');
+  v.onseeked=()=>{if(!run)draw()};offset=0;$('offset').value=0;initTiming();resetLayout();seek(0)
+ }catch{URL.revokeObjectURL(url);msg('该文件无法读取，请换用 JPG、PNG 或浏览器支持的视频。')}
+};
+let onEnd=null;
+function tick(now){
+ if(!run)return;
+ clock=clamp(isVideo?media.currentTime:(now-startTS)*$('rate').value/1000,0,total);draw();
+ if(clock>=total||isVideo&&media.ended){pause();if(onEnd)onEnd();return}
+ raf=requestAnimationFrame(tick)
+}
+async function play(){
+ if(run){pause();return}
+ if(clock>=total-.001)seek(0);
+ if(isVideo){media.playbackRate=+$('rate').value;await media.play()}
+ startTS=performance.now()-clock*1000/Number($('rate').value);run=true;$('play').textContent='暂停';raf=requestAnimationFrame(tick)
+}
+$('play').onclick=()=>play().catch(()=>msg('无法播放这段视频，请更换素材。'));
+$('rate').onchange=()=>{if(isVideo)media.playbackRate=+$('rate').value;startTS=performance.now()-clock*1000/Number($('rate').value)};
+$('export').onclick=async()=>{
+ if(exporting)return;pause();
+ const mime=window.MediaRecorder&&['video/mp4;codecs=avc1.42001f','video/webm;codecs=vp9','video/webm','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
+ if(!mime||!screenEl.captureStream){msg('浏览器不支持录制，请换用新版 Chrome。');return}
+ const oldRate=$('rate').value;let stream,rec;
+ try{
+  exporting=true;document.querySelector('main').inert=true;$('rate').value='1';seek(0);
+  if(isVideo&&media.seeking)await new Promise((resolve,reject)=>{media.addEventListener('seeked',resolve,{once:true});setTimeout(()=>reject(Error()),5000)});
+  draw();stream=screenEl.captureStream(30);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:7000000});const chunks=[];
+  const stopped=new Promise(resolve=>rec.onstop=resolve);
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  msg('正在按原速录制静音预览，请保持页面可见。');rec.start();
+  await new Promise((resolve,reject)=>{onEnd=resolve;rec.onerror=reject;if(isVideo)media.onerror=reject;play().catch(reject)});
+  rec.stop();await stopped;if(!chunks.length)throw Error();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:mime}));a.download='拾语-手部合成预览.'+(mime.includes('mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);msg('已生成静音预览视频。')
+ }catch{msg('无法完成录制，请检查源文件或更换浏览器。')}
+ finally{pause();if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(k=>k.stop());onEnd=null;exporting=false;document.querySelector('main').inert=false;$('rate').value=oldRate;draw()}
+};
+slider()
+</script>
+</html>

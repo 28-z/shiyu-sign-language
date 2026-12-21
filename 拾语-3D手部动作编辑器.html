@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾语 · 3D 手部动作编辑器</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182238;--dim:#64728a;--line:#e1e6ef;--blue:#3d53df;--pale:#edf0ff;--paper:#fff;--shadow:0 3px 10px #18223804}
+body{margin:0;background:#f4f6fa;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;letter-spacing:.01em}
+button,input,select{font:inherit;color:inherit;accent-color:var(--blue)}
+button,select{cursor:pointer;border:1px solid transparent;background:transparent;border-radius:9px;display:inline-flex;gap:7px;align-items:center;justify-content:center;white-space:nowrap;padding:8px 12px;font-weight:500;transition:background .15s,color .15s,box-shadow .15s}
+button:hover,select:hover{background:#edf1fb;color:var(--blue)}button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #91a1ff;outline-offset:2px}
+svg{width:18px;height:18px;flex:none;vertical-align:middle}h1,h2,h3,p{margin:0}h1{font-size:16px;font-weight:600}h2{font-size:17px}h3{font-size:14px}small,.sub{font-size:12px;color:var(--dim)}.num,output,input{font-variant-numeric:tabular-nums}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,main{max-width:1640px;margin:auto;padding:0 clamp(16px,2.6vw,46px)}
+.bar,.row,.brand,.controls,.seg,.tools,.line{display:flex;align-items:center}.bar,.line{justify-content:space-between}.row,.tools,.controls{gap:8px}.bar{height:70px;gap:12px}.brand{gap:11px}.brand strong{font-size:19px;font-weight:700}.logo{height:36px;width:36px;border-radius:11px;background:var(--blue);color:white;display:grid;place-items:center}.logo svg{width:26px;height:26px}
+.sep{height:20px;width:1px;background:var(--line);margin:0 7px}.outline{border-color:var(--line);background:white}.icon{padding:8px;color:#596781}.primary,.primary:hover{background:var(--blue);color:#fff}.primary:hover{background:#3044c7}
+#saveState{font-size:12px;color:var(--dim);margin-right:10px}.drop{position:relative}#menu{position:absolute;right:0;top:45px;padding:6px;background:white;border:1px solid var(--line);box-shadow:0 14px 36px #18223822;border-radius:12px;z-index:8}#menu button{width:100%;justify-content:flex-start}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(335px,27vw,395px);gap:18px;padding-top:20px;padding-bottom:20px}
+.left{display:grid;grid-template-rows:minmax(465px,1fr) auto;gap:16px;min-height:calc(100svh - 110px)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+#stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 45% 39%,#f0f4fe,#e4eaf7 82%);isolation:isolate}
+#stage:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#8795bf40 .89px,transparent 1.1px) 0 0/20px 20px;pointer-events:none}
+#model,#pins{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-4px}#model{cursor:grab}#model:active{cursor:grabbing}#pins{pointer-events:none}
+#stageTop,#stageFoot{position:absolute;display:flex;align-items:center;justify-content:space-between;gap:8px;left:17px;right:17px;pointer-events:none}
+#stageTop{top:16px}#stageFoot{bottom:14px}#stage button,#stage .seg,#stage .tools{pointer-events:auto}
+.seg,.tools{border-radius:11px;padding:4px;background:#f1f4f9;gap:2px}
+.seg button,.tools button{color:#56637a;font-size:13px;padding:6px 12px;border-radius:8px}
+.seg .on,.tools .on{background:white;color:var(--blue);font-weight:600;box-shadow:0 1px 5px #18223814}
+#stage .seg,#stage .tools{background:#ffffffdd;box-shadow:0 2px 7px #16234d0c;border:1px solid #fff}
+#stage .on{background:var(--pale);box-shadow:none;color:var(--blue)}.tools button{padding:6px}.tools .sep{margin:0 3px}.tools span{min-width:45px;text-align:center;font-size:12px}
+.hint{font-size:12px;color:#566782;display:flex;gap:7px;align-items:center}.hint svg{width:16px}
+aside{padding:23px 21px;display:flex;flex-direction:column;gap:19px}
+#fingers{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#fingers button,.presets button{font-size:13px;padding:9px 4px;border:1px solid var(--line)}
+#fingers .on{background:var(--pale);color:var(--blue);border-color:#a6b1ff;font-weight:600}
+hr{width:100%;height:1px;border:none;background:var(--line);margin:0}
+#sliders{display:flex;flex-direction:column;gap:13px}
+.param{padding:5px 9px 7px;margin:0 -9px;border-radius:10px}
+.param.active{background:#f3f5ff}.param.active .paramName{color:var(--blue)}.paramName{padding:2px 0;gap:7px;font-size:14px;font-weight:550}
+.paramName small{font-size:11px;font-weight:500;color:#76849e}
+.number{border:1px solid #dae1ed;background:#fff;border-radius:7px;display:flex;align-items:center;padding:2px 7px 2px 0;gap:3px;font-size:13px;color:var(--dim)}
+.number input{background:transparent;color:var(--ink);width:47px;padding:1px 0;border:none;text-align:right;-moz-appearance:textfield;appearance:textfield;font-weight:550}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none}
+input[type=range]{width:100%;margin:1px 0 0;height:22px;display:block;background:transparent;appearance:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--blue) var(--pct),#dee4ef var(--pct));height:5px;border-radius:5px}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#fff;width:15px;height:15px;border:3px solid var(--blue);border-radius:50%;margin-top:-5px;box-shadow:0 2px 5px #3d53df30}
+input[type=range]::-moz-range-track{background:#dee4ef;border-radius:5px;height:5px}input[type=range]::-moz-range-progress{height:5px;background:var(--blue)}
+input[type=range]::-moz-range-thumb{border:3px solid var(--blue);border-radius:50%;background:#fff;width:10px;height:10px}
+.quiet{color:var(--dim);font-size:12px;padding:4px 6px}.quiet svg{width:15px}
+.presetBlock{margin-top:auto}.presets{display:grid;grid-template-columns:repeat(2,1fr);margin-top:12px;gap:8px}.presets svg{width:21px;height:21px;color:#58698a}
+.timeline{padding:17px 21px 14px}.timeline .line{gap:8px;flex-wrap:wrap}.timeline button,.timeline select{font-size:13px}.play{width:37px;height:37px;border-radius:50%;padding:0}.time{font-size:14px;letter-spacing:.02em;color:var(--dim)}.time b{color:var(--ink);font-weight:600}.timeline select{padding:6px 4px;background:#f4f6fa}
+#add{color:var(--blue);background:var(--pale)}#add:hover{background:#e2e7ff}
+#track{position:relative;height:79px;touch-action:none;cursor:crosshair;user-select:none;margin:12px 10px 0}
+#ticks,#keys{position:absolute;inset:0}
+.tick{position:absolute;top:4px;text-align:center;transform:translateX(-50%);font-size:11px;color:var(--dim)}
+#lane{position:absolute;top:33px;height:35px;background:#f3f5fc;border-radius:8px;left:-10px;right:-10px}
+#stroke{position:absolute;top:50px;height:2px;width:100%;background:#c6cff4}
+#needle{position:absolute;top:23px;width:2px;height:51px;background:#eb713d;pointer-events:none;transform:translateX(-50%)}
+#needle:before{content:"";position:absolute;top:0;width:10px;left:-4px;height:9px;background:#eb713d;clip-path:polygon(0 0,100% 0,100% 56%,50% 100%,0 56%)}
+.key{position:absolute;top:51px;transform:translate(-50%,-50%);padding:0;width:20px;height:25px}
+.key:after{content:"";width:12px;height:12px;background:var(--blue);border:2px solid #fff;border-radius:3px;transform:rotate(45deg)}.key.on:after{box-shadow:0 0 0 2px var(--blue)}
+.foot{margin-top:5px;color:var(--dim);font-size:12px}.foot label{display:flex;align-items:center;gap:5px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#192543;color:#fff;border-radius:10px;padding:10px 18px;z-index:10;box-shadow:0 4px 20px #12162422;width:max-content;max-width:92vw;pointer-events:none}
+dialog{border:1px solid var(--line);border-radius:17px;color:var(--ink);max-width:min(470px,92vw);padding:24px;box-shadow:0 18px 80px #10183f33}dialog::backdrop{background:#111b3b55}dialog p{margin-top:15px;line-height:1.75}dialog b{color:var(--blue)}
+[hidden]{display:none!important}
+@media(max-width:1110px){.bar,main{padding-left:15px;padding-right:15px}#saveState,.hint{display:none}#stageFoot{justify-content:space-between}main{gap:13px}aside{padding:19px 17px}.timeline{padding:14px}.controls,.row{gap:4px}}
+@media(max-width:890px){.bar{height:60px}main{grid-template-columns:1fr;padding-top:12px}.left{min-height:0;grid-template-rows:clamp(370px,52svh,570px) auto;gap:12px}aside{gap:14px}.param{margin:0}.controls .text{display:none}#sliders{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fingers{grid-template-columns:repeat(6,1fr)}.presets{grid-template-columns:repeat(4,1fr)}.brand strong,.brand .sep{display:none}#stageFoot{justify-content:space-between}}
+@media(max-width:570px){.bar,main{padding-left:9px;padding-right:9px}.bar{gap:4px}.brand{gap:7px}.brand h1{font-size:13px}.logo{width:29px;height:29px}.controls .sep,.hideSmall{display:none}.controls button{padding:6px}.controls{gap:1px}.card{border-radius:14px}#stageTop,#stageFoot{left:9px;right:9px}#stageTop{top:9px}#stageFoot{bottom:9px}.seg button{padding:6px 8px}.tools button{padding:5px}#stageTop .seg button{font-size:12px}.left{grid-template-rows:clamp(330px,46svh,420px) auto}.timeline .row{gap:2px}.timeline button{padding:6px}.time{font-size:12px}.timeline{padding:10px 12px}.timeline .line{gap:5px}.timeline #track{margin-top:2px;height:72px}.timeline .icon{padding:5px}.timeline .play{height:32px;width:32px}#add{font-size:12px}#fingers{gap:4px}#fingers button{padding:8px 1px;font-size:12px}aside{padding:14px 12px}#sliders{grid-template-columns:1fr}.param{padding:2px 8px}.presets{grid-template-columns:1fr 1fr}.number input{font-size:16px}.foot{font-size:11px}.foot .sub{font-size:11px}.foot select{font-size:11px}.tools span{min-width:37px}.timeline .time span{display:none}}
+#stage{border-radius:18px;border:1px solid #dce3f1}
+#track .key{padding:0}
+#track .key:after{flex:none}
+@media(max-width:890px){
+.left{display:contents}
+#stage{height:clamp(320px,43svh,490px);position:sticky;top:0;z-index:2;box-shadow:0 3px 10px #1b244610}
+.timeline{grid-row:3}
+}
+@media(max-width:570px){
+#stage{height:clamp(280px,39svh,395px)}
+#sliders{gap:4px}
+#stageTop,#stageFoot{left:7px;right:7px}
+#stageTop{top:6px}#stageFoot{bottom:6px}
+}
+@media(max-height:620px){#stage{position:relative}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><div class="logo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M7 17V9a2 2 0 014 0v6-10a2 2 0 014 0v10-12a2 2 0 014 0v12-9a2 2 0 014 0v13l3-4a2.2 2.2 0 013.5 2.6l-5.7 8A9 9 0 017 20Z" transform="translate(-1 1)"/><path d="M12 20q4-3 8 0"/></svg></div><strong>拾语</strong><i class="sep"></i><h1>3D 手部动作编辑器</h1></div>
+<div class="controls"><span id="saveState"></span><button id="undo" class="icon" title="撤销 ⌘ Z" data-i="undo"></button><button id="redo" class="icon" title="重做 ⇧ ⌘ Z" data-i="redo"></button><i class="sep"></i><button class="icon" id="help" title="使用说明" data-i="help"></button><button id="load" class="outline" title="导入动作" data-i="load"><span class="text">导入</span></button><input id="file" hidden type="file" accept=".json,application/json">
+<div class="drop"><button class="primary" id="export" data-i="save" aria-expanded="false" title="导出">导出<span class="hideSmall">⌄</span></button><div id="menu" hidden><button id="json">动作数据（JSON）</button><button id="png">手形图片（透明 PNG）</button><button id="video">动作视频</button></div></div>
+</div></div></header>
+<main>
+<section class="left">
+<div id="stage">
+<canvas id="model" aria-label="三维手部模型，点击指节选中，拖动旋转，滚轮缩放"></canvas><canvas id="pins" aria-hidden="true"></canvas>
+<div id="stageTop"><div class="seg" id="views"><button>掌心</button><button>斜视</button><button>侧面</button><button>手背</button></div>
+<div class="tools"><button id="mark" data-i="mark" title="关节标记与高亮"></button><button id="fit" data-i="fit" title="恢复默认视角和大小"></button></div></div>
+<div id="stageFoot"><div class="seg" id="sides"><button>左手</button><button>右手</button></div>
+<div class="hint"><span data-i="mouse"></span>拖动旋转 · 点击指节编辑</div>
+<div class="tools"><button id="minus" title="缩小" data-i="minus"></button><span id="zoom" class="num">100%</span><button id="plus" title="放大" data-i="plus"></button></div></div>
+</div>
+<div class="timeline card">
+<div class="line"><div class="row"><button class="icon" id="prev" title="上一个关键帧" data-i="prev"></button><button id="play" class="primary play" title="播放 / 暂停"></button><button class="icon" id="next" title="下一个关键帧" data-i="next"></button>
+<div class="time num"><b id="clock"></b><span id="duration"></span></div>
+<select id="speed" aria-label="预览速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></div>
+<div class="row"><button id="add" data-i="key">加关键帧</button><button class="icon" id="del" title="删除当前关键帧" data-i="del"></button></div></div>
+<div id="track" role="slider" aria-label="时间轴（秒）" aria-valuemin="0" tabindex="0"><div id="lane"></div><div id="stroke"></div><div id="ticks"></div><div id="needle"></div><div id="keys"></div></div>
+<div class="line foot"><div class="row"><span id="count"></span><span class="hideSmall"> · 调整关节自动记帧</span></div><div class="row"><label><input id="loop" type="checkbox" checked>循环</label><select id="length" aria-label="动作时长"><option value="2">2 秒</option><option value="3">3 秒</option><option value="5">5 秒</option><option value="8">8 秒</option><option value="10">10 秒</option></select><button class="quiet" id="blank">新动作</button></div></div>
+</div></section>
+<aside class="card">
+<div class="line"><h2>关节控制</h2><button class="quiet" data-i="reset" id="reset">复位本指</button></div>
+<div id="fingers"></div>
+<hr>
+<div id="sliders"></div>
+<div class="presetBlock"><hr><div class="line" style="margin-top:17px"><h3>常用手形</h3><small>应用到当前帧</small></div><div class="presets" id="presets"></div></div>
+</aside>
+</main>
+<dialog id="guide"><div class="line"><h2>使用说明</h2><button class="icon" data-i="close" title="关闭" id="close"></button></div>
+<p><b>选中关节</b>　点击模型上的指节或圆点，也可以在控制区选手指。拖动滑块、输入角度或按方向键微调 1°。拇指可单独调对掌。左、右手共用一套动作，切换时镜像显示。</p>
+<p><b>检查角度</b>　拖动旋转，按住 Shift 拖动平移，滚轮缩放。右上角可隐藏关节标记或恢复视角。</p>
+<p><b>制作动作</b>　初始示例为食指弯曲。点「新动作」从伸展姿势开始。点击时间轴选时间，修改姿势就会记录关键帧。用「加关键帧」保留当前姿势。点菱形回看或删除，改变时长会等比例调整全部关键帧。</p>
+<p><b>回放和保存</b>　空格播放，左右键逐帧查看。导出 JSON 可以继续编辑，图片和视频不含标记。浏览器本地草稿可能被清除，请导出重要动作。</p>
+<p class="sub">这是简化机械手模型，角度取值用于动画测试。未做指间碰撞约束或手语审校，示例手形仅用于测试。</p>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),clamp=(n,l,h)=>Math.max(l,Math.min(h,n)),D=Math.PI/180;
+const icons={undo:'M9 5 4 10l5 5M4 10h10a6 6 0 010 12',redo:'M15 5l5 5-5 5m5-5H10a6 6 0 000 12',help:'M22 12a10 10 0 11-20 0 10 10 0 0120 0M9 9a3 3 0 016 0c0 3-3 2-3 5m0 3v.1',load:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',save:'M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4',prev:'M6 5v14m12-14L8 12l10 7z',next:'M18 5v14M6 5l10 7-10 7z',play:'M6 4v16l13-8z',pause:'M8 5v14M16 5v14',del:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',key:'M12 2 2 12l10 10 10-10zM12 8v8m-4-4h8',minus:'M5 12h14',plus:'M5 12h14M12 5v14',reset:'M3 11a9 9 0 119 10 9 9 0 01-8-5M3 4v7h7',mark:'M4 6a2.5 2.5 0 105 0 2.5 2.5 0 10-5 0M14 5a2.5 2.5 0 105 0 2.5 2.5 0 10-5 0M9 18a2.5 2.5 0 105 0 2.5 2.5 0 10-5 0M7 9l4 6m2 0 3-7',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M9 12h6m-3-3v6',mouse:'M5 9a7 7 0 0114 0v6a7 7 0 01-14 0zM12 6v4',close:'M6 6l12 12M18 6 6 18',open:'M6 14V6a1.5 1.5 0 013 0v5-7a1.5 1.5 0 013 0v7-8a1.5 1.5 0 013 0v8-6a1.5 1.5 0 013 0v8l2-2q2-1 2 1l-4 7q-1 3-6 3t-6-5z',fist:'M4 13V9q0-3 4-2 2-4 5-2 3-1 4 2 4 0 3 4l-1 6q-1 4-6 4H9q-4-1-5-8zM8 7v4m5-6v6m4-4v5M5 13l7-2q4 0 2 3l-4 1',point:'M8 12V4q2-4 4 0v6q3-2 4 1 4-1 4 3l-1 5q-1 3-6 3T4 13q0-3 4 1l3 2',v:'M8 12 5 5q0-4 3-2l4 7 3-8q3-1 3 2l-2 7q4-1 4 3l-1 5q-1 3-6 3T4 13q0-3 4 1l3 2'};
+function icon(name){return '<svg viewBox="0 0 24 24" fill="'+(name==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(name==='pause'?3:1.75)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'}
+document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
+let toastTimer;
+function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2800)}
+// 本地坐标为右手掌心朝 +Z，指尖朝 +Y。旋转始终在上游关节的局部空间中累积。
+function frame(x=0,y=0,z=0){return [1,0,0,0,1,0,0,0,1,x,y,z]}
+function move(m,x,y,z){let n=m.slice();for(let i=0;i<3;i++)n[i+9]+=m[i]*x+m[3+i]*y+m[6+i]*z;return n}
+function spin(m,k,d){let n=m.slice(),a=(k+1)%3*3,b=(k+2)%3*3,c=Math.cos(d*D),s=Math.sin(d*D);for(let i=0;i<3;i++){n[a+i]=c*m[a+i]+s*m[b+i];n[b+i]=c*m[b+i]-s*m[a+i]}return n}
+const rx=(m,d)=>spin(m,0,d),ry=(m,d)=>spin(m,1,d),rz=(m,d)=>spin(m,2,d);
+const mats=[[218,226,241],[75,99,236],[57,73,103],[140,159,192],[40,52,78],[110,184,255],[236,240,250]];
+const cache=new Map(),res=32;
+function loft(id,rings,power=1){
+ if(cache.has(id))return cache.get(id);
+ const verts=[],tri=[],pow=x=>Math.sign(x)*Math.abs(x)**power;
+ for(let i=0;i<rings.length;i++){
+   const [y,w,d,x=0,z=0]=rings[i];
+   for(let j=0;j<res;j++){
+     const t=j*Math.PI*2/res;
+     verts.push([x+w*pow(Math.cos(t)),y,z+d*pow(Math.sin(t))]);
+     if(i){let a=(i-1)*res+j,b=(i-1)*res+(j+1)%res;tri.push(a,a+res,b,b,a+res,b+res)}
+   }
+ }
+ for(let i=0;i<rings.length;i++)for(let j=0;j<res;j++){
+   const u=verts[Math.min(i+1,rings.length-1)*res+j],v=verts[Math.max(0,i-1)*res+j],r=verts[i*res+(j+1)%res],l=verts[i*res+(j+res-1)%res];
+   const a=u[0]-v[0],b=u[1]-v[1],c=u[2]-v[2],d=r[0]-l[0],e=r[2]-l[2];
+   const nx=b*e,ny=c*d-a*e,nz=-b*d,len=Math.hypot(nx,ny,nz)||1;
+   verts[i*res+j].push(nx/len,ny/len,nz/len)
+ }
+ let g={verts,tri,data:new Float32Array(verts.length*5)};cache.set(id,g);return g
+}
+function barrel(h,w,d,r,ratio=1,p=.9){
+ const key=[h,w,d,r,ratio,p].join('_');if(cache.has(key))return cache.get(key);
+ const rings=[];for(const edge of [0,1])for(let i=0;i<=5;i++){
+ const a=i*Math.PI/10,t=edge?Math.cos(a):Math.sin(a),f=edge?ratio:1;
+ const y=edge?h-r+r*Math.sin(a):r-r*Math.cos(a);
+ rings.push([y,(w-r*(1-t))*f,(d-r*(1-t))*f]);}
+ rings.unshift([0,.001,.001]);rings.push([h,.001,.001]);return loft(key,rings,p)
+}
+function ball(r){const k='b'+r;if(cache.has(k))return cache.get(k);return loft(k,Array.from({length:15},(_,i)=>{let a=i*Math.PI/14,w=Math.max(.001,r*Math.sin(a));return [-r*Math.cos(a),w,w]}))}
+const names=['拇指','食指','中指','无名指','小指','手腕'];
+const regular=[['指根弯曲','MCP',0,90],['中间关节','PIP',0,105],['末端关节','DIP',0,80],['左右张开','',-22,22]];
+const axes=[[['拇指外展','CMC',5,65],['指根弯曲','MCP',0,65],['末端弯曲','IP',0,80],['拇指对掌','CMC',0,100]],regular,regular,regular,regular,[['屈伸','',-65,65],['左右偏转','',-30,30],['前臂旋转','',-90,90]]];
+const flat=[48,8,6,12,0,0,0,6,0,0,0,1,0,0,0,-5,0,0,0,-12,0,0,0];
+const fist=[52,40,43,88,78,93,61,1,80,91,58,0,81,92,62,-1,81,93,60,-3,0,0,0];
+function preset(n){const p=(n?fist:flat).slice();if(n>=2){p.splice(4,4,0,0,0,n===2?4:14);if(n===3)p.splice(8,4,0,0,0,-7)}return p}
+function build(p){
+ const pieces=[],joints=[];
+ function part(m,g,color,f=5,j=0,accent=false){pieces.push({m,g,color,f,j,accent})}
+ const wrist=rz(ry(rx(frame(),p[20]),p[22]),-p[21]);
+ part(frame(0,-31,0),barrel(26,30,20,4,.96,.74),2);
+ part(frame(0,-29,0),barrel(3,30.2,20.3,1,1,.74),1);
+ part(frame(0,-21,0),barrel(13,30.5,20.2,2,.96,.74),0,5,0,true);
+ part(frame(),ball(15),4);joints[5]=[wrist];
+ const palm=loft('palm',[[0,.01,.01],[0,21,11],[2,27,15],[8,30,16],[22,34,17],[44,40,16],[62,43,14],[74,42,12.3],[79,40,11],[83,32,9,5],[86,21,6,9],[87,.01,.01,10]],.76);
+ part(wrist,palm,0,5,0,true);
+ part(move(wrist,0,2,0),barrel(5,28.5,16,1.7,1,.82),3);
+ const sizes=[[30.7,86,0,40,25,21,9.65],[10,89,-1,44,27,22,10],[-10.8,85,0,41,25,21,9.5],[-30.1,77,1.5,33,20,18,8.3]];
+ function segment(m,l,w,f,j,tip){
+   part(m,ball(w*.9),2,f,j);
+   const hinge=rz(m,90);
+   part(move(hinge,0,-w*.96,0),barrel(w*1.92,w*.65,w*.65,1.1),3,f,j);
+   for(const sign of [-1,1])part(move(hinge,0,sign*w*.97-.48,0),barrel(.96,w*.39,w*.39,.44),4,f,j);
+   const y=w*.33, end=tip?l:l-w*.34;
+   part(move(m,0,y,0),barrel(end-y,w,w*.93,tip?w*.78:Math.min(w*.54,(end-y)*.45),tip?.91:.94,.84),0,f,j,true);
+   if(!tip)part(move(m,0,end-2.9,0),barrel(2.35,w*.88,w*.84,.95,.96,.87),3,f,j);
+   else part(move(m,0,y+2,-w*.76),barrel((l-y)*.62,w*.62,w*.15,w*.13,.93,.8),6,f,j)
+ }
+ sizes.forEach(([x,y,z,a,b,c,w],index)=>{
+   const f=index+1,i=f*4;
+   let m=rz(move(wrist,x,y,z),-p[i+3]);joints[f]=[];
+   part(move(m,0,-12,0),barrel(14,w*1.02,w*.95,4),0,f,0);
+   [a,b,c].forEach((len,j)=>{m=rx(m,p[i+j]);joints[f].push(m);segment(m,len,w*(1-.075*j),f,j,j===2);m=move(m,0,len,0)})
+ });
+ const base=move(wrist,25,21,9);
+ let m=rz(ry(base,-p[3]),-p[0]);joints[0]=[];
+ [42,31,25].forEach((l,j)=>{
+   if(j===1)m=ry(m,p[3]*1.22);
+   if(j)m=rz(m,p[j]);
+   joints[0].push(m);
+   if(j===0){part(base,ball(12),2,0,0);part(move(m,0,-5,0),barrel(l+1,15,13,9,.76,.9),0,0,0,true)}
+   else segment(m,l,j===1?11:10,0,j,j===2);
+   m=move(m,0,l,0)
+ });
+ return {pieces,joints}
+}
+// 正交投影、逐像素深度测试和表面光照，模型拾取与深度缓冲共享同一索引。
+let width,height,zbuf,ids,img;
+function buffers(ctx,w,h){
+ if(width===w&&height===h)return;width=w;height=h;
+ img=ctx.createImageData(w,h);zbuf=new Float32Array(w*h);ids=new Uint8Array(w*h)
+}
+function raster(g,m,scale,ox,oy,side,color,id){
+ const {verts,data:v,tri}=g;
+ for(let i=0,k=0;i<verts.length;i++,k+=5){
+  const a=verts[i],x=a[0],y=a[1],z=a[2],nx=a[3],ny=a[4],nz=a[5];
+  v[k]=ox+side*scale*(m[0]*x+m[3]*y+m[6]*z+m[9]);
+  v[k+1]=oy-scale*(m[1]*x+m[4]*y+m[7]*z+m[10]);
+  v[k+2]=m[2]*x+m[5]*y+m[8]*z+m[11];
+  const u=side*(m[0]*nx+m[3]*ny+m[6]*nz),t=m[1]*nx+m[4]*ny+m[7]*nz,l=m[2]*nx+m[5]*ny+m[8]*nz;
+  v[k+3]=.57+.41*Math.max(0,-.48*u+.68*t+.55*l)+.13*Math.max(0,.79*u+.1*t+.6*l)+.055*t;
+  v[k+4]=44*Math.pow(Math.max(0,-.27*u+.39*t+.88*l),26)+19*Math.pow(1-clamp(l,0,1),4);
+ }
+ const pixels=img.data,R=color[0],G=color[1],B=color[2];
+ for(let i=0;i<tri.length;i+=3){
+  const a=tri[i]*5,b=tri[i+1]*5,c=tri[i+2]*5;
+  const x0=v[a],y0=v[a+1],x1=v[b],y1=v[b+1],x2=v[c],y2=v[c+1],bx=x1-x0,by=y1-y0,cx=x2-x0,cy=y2-y0,det=bx*cy-by*cx;
+  if(det*side>=-.00001)continue;
+  const xmin=Math.max(0,Math.ceil(Math.min(x0,x1,x2))),xmax=Math.min(width-1,Math.floor(Math.max(x0,x1,x2))),ymin=Math.max(0,Math.ceil(Math.min(y0,y1,y2))),ymax=Math.min(height-1,Math.floor(Math.max(y0,y1,y2)));
+  const du=cy/det,dv=-by/det;
+  for(let y=ymin;y<=ymax;y++){
+   let u=(xmin-x0)*du-(y-y0)*cx/det,vv=(xmin-x0)*dv+(y-y0)*bx/det;
+   for(let x=xmin,k=y*width+x;x<=xmax;x++,k++,u+=du,vv+=dv){
+     const rem=1-u-vv;if(rem<-.00001||u<-.00001||vv<-.00001)continue;
+     const z=rem*v[a+2]+u*v[b+2]+vv*v[c+2];if(z<=zbuf[k])continue;
+     zbuf[k]=z;ids[k]=id;
+     const l=rem*v[a+3]+u*v[b+3]+vv*v[c+3],s=rem*v[a+4]+u*v[b+4]+vv*v[c+4],off=k*4;
+     pixels[off]=R*l+s;pixels[off+1]=G*l+s;pixels[off+2]=B*l+s;pixels[off+3]=255;
+   }
+  }
+ }
+}
+function shade(scale){
+ const off=Math.max(1,Math.round(scale*2.1)),offsets=[off,-off,off*width,-off*width,(width+1)*off*2,(width-1)*off*2,(-width+1)*off*2,(-width-1)*off*2],pix=img.data;
+ for(let k=0;k<ids.length;k++){if(!ids[k])continue;
+ let ao=0;for(let j=0;j<8;j++){const diff=zbuf[k+offsets[j]]-zbuf[k];if(diff>1&&diff<30)ao+=Math.min(1,(diff-1)*.22)*(1-diff/30)}
+ let dim=1-.061*ao;pix[k*4]*=dim;pix[k*4+1]*=dim;pix[k*4+2]*=dim;
+ }
+}
+const canvas=$('model'),ctx=canvas.getContext('2d'),pins=$('pins'),pen=pins.getContext('2d');
+const storageKey='shiyu.hand.v1',fps=30;
+let f=1,j=1,view=1,yaw=36,pitch=-9,zoom=1,pan=[0,0],marks=true,hits=[],dirty=false,playing=false,recording=false,startTime=0;
+const start=flat.slice();start.splice(4,3,12,37,20);
+const curled=start.slice();curled.splice(4,3,65,89,52);
+let doc={version:1,fps,side:1,frames:90,keys:[{t:0,p:start},{t:45,p:curled},{t:90,p:start.slice()}]},t=0;
+function sample(time){
+ const keys=doc.keys;let i=keys.findIndex(k=>k.t>=time);
+ if(i<0)return keys[keys.length-1].p.slice();if(!i||keys[i].t===time)return keys[i].p.slice();
+ const a=keys[i-1],b=keys[i],x=(time-a.t)/(b.t-a.t),s=x*x*(3-2*x);
+ return a.p.map((v,k)=>v+(b.p[k]-v)*s)
+}
+function render(target,w,h,pose,ui,ratio=1){
+ buffers(target,w,h);zbuf.fill(-1e8);ids.fill(0);img.data.fill(0);
+ const {pieces,joints}=build(pose),camera=ry(rx(frame(),pitch),yaw),side=doc.side;
+ function project(m){
+  let out=new Array(12);
+  for(let k=0;k<12;k+=3)for(let a=0;a<3;a++)out[k+a]=camera[a]*m[k]+camera[a+3]*m[k+1]+camera[a+6]*m[k+2];return out
+ }
+ const scale=Math.min(w/199,(h-(ui?96*ratio:h*.08))/223)*zoom;
+ const ox=w*.5+pan[0]*w-scale*side*(camera[3]*74+camera[0]*10),oy=h*.5+pan[1]*h+scale*(camera[4]*74+camera[1]*10);
+ for(const q of pieces){
+  const highlight=ui&&marks&&!playing&&q.accent&&q.f===f;
+  const col=highlight?(q.j===(j===3||f===5?0:j)?mats[1]:[155,171,247]):mats[q.color];
+  raster(q.g,project(q.m),scale,ox,oy,side,col,q.f*4+q.j+1)
+ }
+ shade(scale);target.putImageData(img,0,0);
+ if(!ui)return;
+ pen.setTransform(ratio,0,0,ratio,0,0);w/=ratio;h/=ratio;pen.clearRect(0,0,w,h);hits=[];
+ if(!marks||playing)return;
+ const pick=j===3||f===5?0:j;
+ joints[f].forEach((m,i)=>{
+   const p=project(m),x=(ox+side*p[9]*scale)/ratio,y=(oy-p[10]*scale)/ratio;
+   hits.push({x,y,i});
+ });
+ const {x,y}=hits[pick],value=Math.round(pose[f*4+j]);
+ const text=names[f]+' · '+axes[f][j][0]+'  '+value+'°';
+ pen.font='600 12px -apple-system, sans-serif';const tw=pen.measureText(text).width+24;
+ if(w>475&&x>=0&&x<w&&y>=0&&y<h){
+   const dir=x<w*.5?-1:1;
+   const lx=clamp(dir===1?x+Math.min(117,w*.13):x-Math.min(117,w*.13)-tw,10,w-tw-10);
+   const ly=clamp(y-43,83,h-84);
+   pen.beginPath();pen.moveTo(x,y);pen.lineTo((dir===1?lx:lx+tw)-dir*20,ly);pen.lineTo(dir===1?lx:lx+tw,ly);pen.strokeStyle='#5062d9';pen.lineWidth=1.4;pen.stroke();
+   pen.shadowColor='#27387a22';pen.shadowBlur=8;pen.fillStyle='#fff';pen.beginPath();pen.roundRect(lx,ly-16,tw,32,9);pen.fill();pen.shadowBlur=0;pen.fillStyle='#293eb6';pen.textBaseline='middle';pen.fillText(text,lx+12,ly+1)
+ }
+ for(const hit of hits){
+  const sel=hit.i===pick;
+  pen.beginPath();pen.arc(hit.x,hit.y,sel?8:5,0,Math.PI*2);pen.fillStyle=sel?'#4153df':'#fff';pen.fill();pen.lineWidth=2;pen.strokeStyle=sel?'#fff':'#5463df';pen.stroke();
+  if(sel){pen.beginPath();pen.arc(hit.x,hit.y,2.5,0,Math.PI*2);pen.fillStyle='#fff';pen.fill()}
+ }
+}
+function redraw(){
+ dirty=false;
+ let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const ratio=Math.min(playing?1:1.9,1600/w,1260/h);
+ const W=Math.round(w*ratio),H=Math.round(h*ratio);
+ if(canvas.width!==W||canvas.height!==H){canvas.width=pins.width=W;canvas.height=pins.height=H}
+ render(ctx,W,H,sample(t),true,ratio)
+}
+function draw(){if(!dirty){dirty=true;requestAnimationFrame(redraw)}}
+new ResizeObserver(draw).observe($('stage'));
+function switchOn(id,idx){[...$(id).children].forEach((el,i)=>{el.classList.toggle('on',i===idx);el.setAttribute('aria-pressed',i===idx)})}
+function updateView(){
+ switchOn('views',view);switchOn('sides',doc.side===1?1:0);$('zoom').textContent=Math.round(zoom*100)+'%';$('mark').classList.toggle('on',marks);$('mark').setAttribute('aria-pressed',marks);draw()
+}
+function setView(i,reset=true){view=i;yaw=[0,36,90,180][i];pitch=i===1?-9:0;if(reset){pan=[0,0];zoom=1}updateView()}
+Array.from($('views').children).forEach((b,i)=>b.onclick=()=>setView(i));
+Array.from($('sides').children).forEach((b,i)=>b.onclick=()=>{if(doc.side===i*2-1)return;pause();remember();doc.side=i*2-1;save();updateView()});
+$('mark').onclick=()=>{marks=!marks;updateView()};$('fit').onclick=()=>setView(1);
+function changeZoom(x){zoom=clamp(x,.55,2.75);updateView()}
+$('minus').onclick=()=>changeZoom(zoom-.1);$('plus').onclick=()=>changeZoom(zoom+.1);
+canvas.onwheel=e=>{e.preventDefault();changeZoom(zoom*Math.exp(-e.deltaY*.0016))};
+let drag=null;
+canvas.onpointerdown=e=>{if(!e.isPrimary)return;drag={x:e.clientX,y:e.clientY,px:pan[0],py:pan[1],yaw,pitch,p:e.shiftKey||e.button===1,moved:false};canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{
+ if(!drag||!e.isPrimary)return;
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(Math.abs(dx)+Math.abs(dy)<4&&!drag.moved)return;drag.moved=true;
+ if(drag.p)pan=[clamp(drag.px+dx/canvas.clientWidth,-.5,.5),clamp(drag.py+dy/canvas.clientHeight,-.7,.7)];
+ else{yaw=drag.yaw+dx*.55*doc.side;pitch=clamp(drag.pitch+dy*.5,-88,88);view=-1}
+ updateView()
+};
+canvas.onpointercancel=()=>drag=null;
+canvas.onpointerup=e=>{
+ if(!drag||!e.isPrimary)return;const click=!drag.moved;drag=null;if(!click)return;
+ pause();const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+ const hit=hits.find(a=>Math.hypot(a.x-x,a.y-y)<12);
+ if(hit){select(f,hit.i);return}
+ const code=ids[Math.floor(y*height/box.height)*width+Math.floor(x*width/box.width)]-1;
+ if(code>=0)select(Math.floor(code/4),code%4)
+};
+let back=[],forward=[],lastEdit=0,lastField='';
+function snapshot(){return JSON.stringify({t,doc})}
+function historyState(){$('undo').disabled=!back.length;$('redo').disabled=!forward.length}
+function remember(field=''){
+ const now=performance.now();
+ if(!field||lastField!==field||now-lastEdit>700){back.push(snapshot());if(back.length>80)back.shift()}
+ lastEdit=now;lastField=field;forward=[];historyState()
+}
+function restore(src,dst){
+ if(!src.length)return;pause();dst.push(snapshot());({doc,t}=JSON.parse(src.pop()));lastField='';save();historyState();refresh(true);updateView()
+}
+$('undo').onclick=()=>restore(back,forward);$('redo').onclick=()=>restore(forward,back);
+function save(){
+ try{localStorage.setItem(storageKey,JSON.stringify(doc));$('saveState').textContent='草稿已存本机'}catch{$('saveState').textContent='请导出保存'}
+}
+function validate(d){
+ if(d?.version!==1||d.fps!==30||![60,90,150,240,300].includes(d.frames)||![-1,1].includes(d.side)||!Array.isArray(d.keys)||!d.keys.length||d.keys.length>d.frames+1)throw Error();
+ let prev=-1;
+ const keys=d.keys.map(k=>{
+  if(!Number.isInteger(k.t)||k.t<=prev||k.t>d.frames||!Array.isArray(k.p)||k.p.length!==23)throw Error();
+  prev=k.t;k.p.forEach((v,i)=>{const a=axes[Math.floor(i/4)][i%4];if(!Number.isFinite(v)||v<a[2]||v>a[3])throw Error()});return {t:k.t,p:k.p.slice()}
+ });
+ return {version:1,fps,side:d.side,frames:d.frames,keys}
+}
+try{const last=localStorage.getItem(storageKey);if(last){doc=validate(JSON.parse(last));$('saveState').textContent='已恢复本机草稿'}}catch{}
+function writePose(p){
+ p=p.map((v,i)=>{const a=axes[Math.floor(i/4)][i%4];return clamp(Math.round(v*1000)/1000,a[2],a[3])});
+ const old=doc.keys.find(k=>k.t===t);
+ if(old)old.p=p;else{doc.keys.push({t,p});doc.keys.sort((a,b)=>a.t-b.t)}
+ save();refresh(true)
+}
+function select(a,b=0){
+ f=a;j=b;switchOn('fingers',f);
+ $('reset').textContent=f===5?'复位手腕':'复位本指';$('reset').insertAdjacentHTML('afterbegin',icon('reset'));
+ $('sliders').replaceChildren();
+ axes[f].forEach(([name,short,min,max],idx)=>{
+  const div=document.createElement('div');div.className='param';
+  div.innerHTML='<div class="line"><button class="paramName">'+name+' <small>'+short+'</small></button><label class="number"><input type="number" aria-label="'+name+'角度" step="1" min="'+min+'" max="'+max+'">°</label></div><input type="range" min="'+min+'" max="'+max+'" aria-label="'+name+'" step="1">';
+  const [num,range]=div.querySelectorAll('input');
+  function active(){j=idx;syncParams();draw()}
+  function edit(v){pause();j=idx;const p=sample(t);if(p[f*4+j]===v){syncParams();draw();return}remember(f+'-'+j+'-'+t);p[f*4+j]=v;writePose(p)}
+  div.querySelector('button').onclick=active;range.onfocus=active;
+  range.oninput=()=>edit(+range.value);
+  range.onpointerup=()=>lastField='';
+  num.onfocus=()=>{pause();active();num.select()};
+  num.onchange=()=>{if(num.value!=='')edit(clamp(Math.round(+num.value),min,max));num.value=Math.round(sample(t)[f*4+idx])};
+  num.onblur=()=>num.value=Math.round(sample(t)[f*4+idx]);
+  num.onkeydown=e=>{if(e.key==='Enter')num.blur()};
+  $('sliders').append(div)
+ });
+ syncParams();draw()
+}
+function syncParams(){
+ const p=sample(t);
+ Array.from($('sliders').children).forEach((div,idx)=>{
+  const [num,r]=div.querySelectorAll('input'),v=Math.round(p[f*4+idx]);
+  if(document.activeElement!==num)num.value=v;
+  r.value=v;r.style.setProperty('--pct',(v-r.min)/(r.max-r.min)*100+'%');
+  div.classList.toggle('active',j===idx)
+ })
+}
+names.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>select(i);$('fingers').append(b)});
+['五指伸展','握拳','伸食指','双指张开'].forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=icon(['open','fist','point','v'][i])+s;b.onclick=()=>{pause();remember();const p=preset(i);p.splice(20,3,...sample(t).slice(20));writePose(p)};$('presets').append(b)});
+$('reset').onclick=()=>{pause();remember();const p=sample(t);p.splice(f*4,axes[f].length,...flat.slice(f*4,f*4+axes[f].length));writePose(p)};
+function refresh(rebuild=false){
+ if(rebuild){
+  $('ticks').replaceChildren();$('keys').replaceChildren();
+  const secs=doc.frames/fps;
+  for(let n=0;n<=secs;n+=secs<=3?.5:1){
+   const tick=document.createElement('span');tick.className='tick';tick.textContent=n+'s';tick.style.left=n/secs*100+'%';$('ticks').append(tick)
+  }
+  doc.keys.forEach(k=>{const b=document.createElement('button');b.className='key';b.style.left=k.t/doc.frames*100+'%';b.title='关键帧 '+(k.t/fps).toFixed(2)+' 秒';b.dataset.t=k.t;b.onclick=()=>seek(k.t);$('keys').append(b)});
+  $('count').textContent=doc.keys.length+' 个关键帧';$('duration').textContent=' / '+secs.toFixed(2)+'s';$('length').value=secs;
+  $('track').setAttribute('aria-valuemax',secs)
+ }
+ $('clock').textContent=(t/fps).toFixed(2)+'s';$('needle').style.left=t/doc.frames*100+'%';
+ $('track').setAttribute('aria-valuenow',(t/fps).toFixed(2));
+ for(const b of $('keys').children)b.classList.toggle('on',Number(b.dataset.t)===t);
+ const present=doc.keys.some(k=>k.t===t);
+ $('del').disabled=doc.keys.length<=1||!present;$('add').disabled=present;
+ syncParams();draw()
+}
+function seek(v){pause();t=clamp(Math.round(v),0,doc.frames);refresh()}
+let playRequest=0;
+function pause(){cancelAnimationFrame(playRequest);playing=false;$('play').innerHTML=icon('play');draw()}
+function toggle(){
+ if(playing){pause();return}
+ if(t===doc.frames)t=0;playing=true;$('play').innerHTML=icon('pause');startTime=performance.now()-t/fps*1000/Number($('speed').value);
+ playRequest=requestAnimationFrame(tick)
+}
+function tick(now){
+ if(!playing)return;
+ let n=Math.round((now-startTime)*fps*Number($('speed').value)/1000);
+ if(n>=doc.frames){if($('loop').checked)n%=doc.frames;else{n=doc.frames;pause()}}
+ if(t!==n){t=n;refresh()}if(playing)playRequest=requestAnimationFrame(tick)
+}
+$('speed').onchange=()=>{if(playing)startTime=performance.now()-t/fps*1000/Number($('speed').value)};
+$('play').onclick=toggle;
+$('prev').onclick=()=>seek(doc.keys.slice().reverse().find(k=>k.t<t)?.t??0);
+$('next').onclick=()=>seek(doc.keys.find(k=>k.t>t)?.t??doc.frames);
+$('add').onclick=()=>{pause();remember();writePose(sample(t))};
+$('del').onclick=()=>{pause();remember();doc.keys=doc.keys.filter(k=>k.t!==t);save();refresh(true)};
+$('blank').onclick=()=>{pause();remember();t=0;doc.keys=[{t:0,p:flat.slice()}];save();refresh(true);toast('已新建伸展手形，可撤销恢复')};
+$('length').onchange=()=>{
+ pause();const newFrames=Number($('length').value)*fps;
+ const mul=newFrames/doc.frames,keys=doc.keys.map(k=>({t:Math.round(k.t*mul),p:k.p}));
+ if(new Set(keys.map(k=>k.t)).size!==keys.length){$('length').value=doc.frames/fps;toast('关键帧间距过小，无法缩短时长');return}
+ remember();doc.keys=keys;t=Math.round(t*mul);doc.frames=newFrames;save();refresh(true)
+};
+const track=$('track');
+function scrub(e){const r=track.getBoundingClientRect();seek((e.clientX-r.x)/r.width*doc.frames)}
+track.onpointerdown=e=>{if(e.target.closest('.key'))return;track.setPointerCapture(e.pointerId);scrub(e)};
+track.onpointermove=e=>{if(track.hasPointerCapture(e.pointerId))scrub(e)};
+document.addEventListener('keydown',e=>{
+ if(recording||$('guide').open||['INPUT','SELECT'].includes(e.target.tagName))return;
+ if(e.key==='Escape')menu(false);
+ else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+ else if(e.code==='Space'&&!(e.target.tagName==='BUTTON'&&e.target.id!=='play')){e.preventDefault();toggle()}
+ else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();seek(t+(e.key==='ArrowLeft'?-1:1))}
+});
+$('help').onclick=()=>{pause();$('guide').showModal()};$('close').onclick=()=>$('guide').close();
+function menu(show){$('menu').hidden=!show;$('export').setAttribute('aria-expanded',show)}
+$('export').onclick=()=>{pause();menu($('menu').hidden)};
+document.addEventListener('click',e=>{if(!e.target.closest('.drop')||e.target.closest('#menu'))menu(false)});
+$('load').onclick=()=>{pause();$('file').click()};
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{if(file.size>1e6)throw Error();const next=validate(JSON.parse(await file.text()));remember();doc=next;t=0;save();refresh(true);setView(1);toast('已导入 '+doc.keys.length+' 个关键帧')}
+ catch{toast('请导入本编辑器导出的有效 JSON 动作文件')}e.target.value=''
+};
+function download(blob,name){
+ if(!blob){toast('导出失败');return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='拾语-'+name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('json').onclick=()=>download(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}),'手部动作.json');
+function output(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
+$('png').onclick=()=>{pause();const out=output(1600,1800);render(out,1600,1800,sample(t),false);out.canvas.toBlob(blob=>download(blob,'手形.png'));redraw()};
+$('video').onclick=async()=>{
+ pause();
+ const mime=window.MediaRecorder&&['video/mp4;codecs=avc1.42001f','video/webm;codecs=vp9','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+ if(!mime||!canvas.captureStream){toast('当前浏览器无法录制，请用新版 Chrome 或 Safari');return}
+ const out=output(800,900),c=out.canvas,stream=c.captureStream(30),parts=[];
+ function paint(at){render(out,800,900,sample(at),false);out.globalCompositeOperation='destination-over';out.fillStyle='#e9effc';out.fillRect(0,0,800,900);out.globalCompositeOperation='source-over'}
+ recording=true;document.querySelector('main').inert=true;document.querySelector('header').inert=true;
+ try{
+  paint(0);const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6500000});
+  const done=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};recorder.onstop=resolve;recorder.onerror=reject});
+  recorder.start();const start=performance.now();
+  await new Promise(resolve=>{function step(now){const at=Math.min(doc.frames,(now-start)*fps/1000);paint(Math.max(at,0));toast('正在录制动作，请保持页面可见  '+Math.floor(at/doc.frames*100)+'%');if(at<doc.frames)requestAnimationFrame(step);else setTimeout(resolve,65)}requestAnimationFrame(step)});
+  recorder.stop();await done;if(!parts.length)throw Error();download(new Blob(parts,{type:mime}),'手部动作.'+(mime.includes('mp4')?'mp4':'webm'));toast('已生成动作视频')
+ }catch{toast('录制失败，请换用新版 Chrome 或 Safari 重试')}
+ finally{stream.getTracks().forEach(track=>track.stop());recording=false;document.querySelector('main').inert=false;document.querySelector('header').inert=false;redraw()}
+};
+historyState();select(1,1);pause();updateView();refresh(true);
+</script>
+</body>
+</html>
